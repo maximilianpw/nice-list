@@ -26,15 +26,6 @@ export const menuPopup = "min-w-40 rounded-2xl border border-line bg-page p-1.5 
 export const menuItem =
   "cursor-default rounded-xl px-3 py-2 text-sm text-ink outline-none select-none data-[highlighted]:bg-tile aria-disabled:opacity-40";
 
-const papers = ["paper-holly", "paper-pine", "paper-gold", "paper-snow"] as const;
-
-/** The wrapping paper a gift is drawn in while it's hidden: picked from its id, so each gift keeps its own. */
-export const wrappingPaper = (id: string): (typeof papers)[number] => {
-  let hash = 0;
-  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  return papers[Math.abs(hash) % papers.length]!;
-};
-
 /** A status's pill: grey until it's dealt with, then a colour per step. A pickup waiting is the loudest. */
 export const statusTone = {
   "to-buy": "bg-tile text-ink dark:bg-[#2c2a26]",

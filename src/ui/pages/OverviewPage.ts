@@ -9,7 +9,8 @@ import * as Layer from "effect/Layer";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { button, display, muted, statusTone, wrappingPaper } from "#components/styles";
+import { button, display, muted, statusTone } from "#components/styles";
+import { giftWrapping } from "#components/wrapping";
 import { ListGifts } from "#queries/ListGifts";
 import { ListPeople } from "#queries/ListPeople";
 import { PersonForm } from "../lists/components/PersonForm.ts";
@@ -40,15 +41,18 @@ const rowsPerCard = 5;
 /** One gift on a person's card: a small picture, its name, and where it is. */
 const giftRow = OverviewPageDef.fragment((h, gift: Gift, revealed: boolean) => {
   const secret = revealed ? {} : { "data-hidden": "" };
+  const wrapping = giftWrapping(gift.id);
+  const papered = !revealed && gift.imageUrl === null;
   return h.li.class("flex items-center gap-3").children(
     h.div
       .attr("aria-hidden", "true")
-      .class(`relative size-9 shrink-0 overflow-hidden rounded-lg ${gift.imageUrl !== null ? "bg-photo" : revealed ? "bg-tile" : wrappingPaper(gift.id)}`)
+      .class(`relative size-9 shrink-0 overflow-hidden rounded-lg ${gift.imageUrl !== null ? "bg-photo" : papered ? wrapping.paperClass : "bg-tile"}`)
+      .style(papered ? wrapping.paperStyle : {})
       .children(
         gift.imageUrl !== null && h.img
           .attrs({ src: gift.imageUrl, alt: "", loading: "lazy", decoding: "async", draggable: "false", ...secret })
           .class("gift-picture absolute inset-0 size-full object-contain p-1 mix-blend-multiply"),
-        !revealed && h.div.class("ribbon"),
+        !revealed && h.div.class(wrapping.ribbonClass).style(wrapping.ribbonStyle),
       ),
     h.span.attrs(secret).class("gift-secret min-w-0 flex-1 truncate text-sm").children(gift.title),
     h.span.class(`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${statusTone[gift.status]}`).children(giftStatusLabel[gift.status]),

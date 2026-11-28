@@ -33,6 +33,9 @@ Every gift is somewhere between your browser and the tree. The app tracks where:
   picture.
 - **Peek-proof.** Gifts are drawn as wrapped presents. Pictures blur and names hide until you press *Unwrap all*, so
   nobody reading over your shoulder spoils the surprise.
+- **Every gift gets its own wrapping.** The gift's ID seeds the paper: one of nine palettes (holly, pine, midnight,
+  kraft, frost…), a pattern (dots, polka, stripes, pinstripes, gingham, diamonds), and a ribbon tied straight,
+  off-centre or one way, plain, doubled or satin. The same gift always comes out in the same paper.
 - **Budgets**, if you want them, sit quietly in the corner: `€118 / €120`, red when you've gone over. Every
   currency is counted on its own.
 - **Light and dark**, following your system setting.
@@ -42,9 +45,9 @@ Every gift is somewhere between your browser and the tree. The app tracks where:
 
 ## 📸 Have a look
 
-| Wrapped | Unwrapped |
+| Wrapped, each in its own paper | Unwrapped |
 |---|---|
-| ![Alice's gifts, wrapped](docs/screenshots/person-wrapped.png) | ![Alice's gifts, unwrapped, with book covers](docs/screenshots/person-unwrapped.png) |
+| ![Mum's gifts, each wrapped in a different generated paper](docs/screenshots/person-wrapped.png) | ![Alice's gifts, unwrapped, with book covers](docs/screenshots/person-unwrapped.png) |
 
 **The pickup run:** everything waiting to be collected, and who it's for.
 

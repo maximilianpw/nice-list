@@ -9,7 +9,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import { Dialog, Menu } from "@effect/ui-kit";
-import { button, dangerButton, dialogBackdrop, dialogPopup, dialogViewport, display, errorText, input, label, menuItem, menuPopup, muted, primaryButton, statusTone, wrappingPaper } from "#components/styles";
+import { button, dangerButton, dialogBackdrop, dialogPopup, dialogViewport, display, errorText, input, label, menuItem, menuPopup, muted, primaryButton, statusTone } from "#components/styles";
+import { giftWrapping } from "#components/wrapping";
 import { failureText, ListsClient } from "../services/ListsClient.ts";
 
 const DraftField = Schema.Literals(["title", "price", "currency", "url", "notes", "imageSource"]);
@@ -187,17 +188,20 @@ export const GiftTileNoDeps = Html.component({
     const items = menuItems(gift);
 
     const secret = hidden ? { "data-hidden": "" } : {};
+    const wrapping = giftWrapping(gift.id);
+    const papered = hidden && gift.imageUrl === null;
     // Wrapped, the tile shows the picture blurred under a ribbon, or wrapping paper when there's no picture.
     const picture = h.button
       .attrs({ type: "button", title: hidden ? "Unwrap" : "Wrap up", "aria-pressed": hidden ? "false" : "true", "aria-label": hidden ? "Unwrap this gift" : "Wrap this gift up" })
-      .class(`absolute inset-0 size-full cursor-pointer ${hidden && gift.imageUrl === null ? wrappingPaper(gift.id) : ""}`)
+      .class(`absolute inset-0 size-full cursor-pointer ${papered ? wrapping.paperClass : ""}`)
+      .style(papered ? wrapping.paperStyle : {})
       .on("click", GiftTileMessage.ClickedPicture())
       .children(
         gift.imageUrl !== null && h.img
           .attrs({ src: gift.imageUrl, alt: "", loading: "lazy", decoding: "async", draggable: "false", ...secret })
           // Shops shoot products on white; multiplying blends that white into the tile.
           .class("gift-picture absolute inset-0 size-full object-contain p-[12%] mix-blend-multiply"),
-        hidden && h.div.attr("aria-hidden", "true").class("ribbon"),
+        hidden && h.div.attr("aria-hidden", "true").class(wrapping.ribbonClass).style(wrapping.ribbonStyle),
       );
 
     const menu = Menu(h, {

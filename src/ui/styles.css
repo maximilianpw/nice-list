@@ -71,29 +71,57 @@
   .gift-secret[data-hidden] { filter: blur(6px); user-select: none; }
   @media (prefers-reduced-motion: reduce) { .gift-picture, .gift-secret { transition: none; } }
 
-  .paper-holly {
-    --ribbon: #e2b84f; background-color: #b3261e;
-    background-image: radial-gradient(rgb(255 255 255 / .24) 1.3px, transparent 1.5px); background-size: 12px 12px;
-  }
-  .paper-pine {
-    --ribbon: #c8342b; background-color: #1d4d35;
-    background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / .09) 0 5px, transparent 5px 12px);
-  }
-  .paper-gold {
-    --ribbon: #1d4d35; background-color: #e2b84f;
-    background-image: radial-gradient(rgb(255 255 255 / .4) 1.3px, transparent 1.5px); background-size: 10px 10px;
-  }
-  .paper-snow {
-    --ribbon: #b3261e; background-color: #f4efe5;
-    background-image: repeating-linear-gradient(90deg, rgb(179 38 30 / .12) 0 2px, transparent 2px 14px);
+  /*
+   * Wrapping paper, generated per gift by `giftWrapping` in `src/ui/components/wrapping.ts`, which sets the custom
+   * properties inline. Sizes are fractions of the box (`--repeat` cells across), so a 36px thumbnail and a full
+   * tile show the same paper.
+   */
+  .paper {
+    --cell: calc(100% / var(--repeat, 7));
+    --ink: var(--motif);
+    background-color: var(--paper);
   }
   @media (prefers-color-scheme: dark) {
-    .paper-snow { --ribbon: #c8342b; background-color: #2a2622; background-image: repeating-linear-gradient(90deg, rgb(200 52 43 / .25) 0 2px, transparent 2px 14px); }
+    .paper { --ink: var(--motif-dark, var(--motif)); background-color: var(--paper-dark, var(--paper)); }
+  }
+  .paper-dots {
+    background-image: radial-gradient(circle closest-side, var(--ink) 32%, transparent 36%);
+    background-size: var(--cell) var(--cell);
+  }
+  .paper-polka {
+    background-image:
+      radial-gradient(circle closest-side at 25% 25%, var(--ink) 52%, transparent 58%),
+      radial-gradient(circle closest-side at 75% 75%, var(--ink) 52%, transparent 58%);
+    background-size: calc(var(--cell) * 2) calc(var(--cell) * 2);
+  }
+  .paper-stripes {
+    background-image: repeating-linear-gradient(var(--angle), var(--ink) 0 calc(var(--cell) * .4), transparent 0 var(--cell));
+  }
+  .paper-pinstripes {
+    background-image: repeating-linear-gradient(var(--angle), var(--ink) 0 calc(var(--cell) * .12), transparent 0 calc(var(--cell) * .7));
+  }
+  .paper-gingham {
+    background-image: linear-gradient(90deg, var(--ink) 50%, transparent 0), linear-gradient(var(--ink) 50%, transparent 0);
+    background-size: var(--cell) var(--cell);
+  }
+  .paper-diamonds {
+    background-image:
+      repeating-linear-gradient(45deg, var(--ink) 0 calc(var(--cell) * .1), transparent 0 var(--cell)),
+      repeating-linear-gradient(-45deg, var(--ink) 0 calc(var(--cell) * .1), transparent 0 var(--cell));
   }
 
-  /* A ribbon tied both ways round the box. */
+  /* A ribbon tied round the box, one way or both, solid, doubled, or satin with a sheen down the middle. */
   .ribbon { position: absolute; inset: 0; pointer-events: none; }
   .ribbon::before, .ribbon::after { content: ''; position: absolute; background: var(--ribbon, #b3261e); }
-  .ribbon::before { top: 0; bottom: 0; left: 50%; width: 9%; transform: translateX(-50%); }
-  .ribbon::after { left: 0; right: 0; top: 50%; height: 9%; transform: translateY(-50%); }
+  .ribbon::before { top: 0; bottom: 0; left: var(--ribbon-x, 50%); width: var(--ribbon-width, 9%); transform: translateX(-50%); }
+  .ribbon::after {
+    left: 0; right: 0; top: var(--ribbon-y, 50%); height: var(--ribbon-width, 9%); transform: translateY(-50%);
+    display: var(--ribbon-across, block);
+  }
+  .ribbon-double::before { background: linear-gradient(90deg, var(--ribbon) 0 32%, transparent 0 68%, var(--ribbon) 0); }
+  .ribbon-double::after { background: linear-gradient(var(--ribbon) 0 32%, transparent 0 68%, var(--ribbon) 0); }
+  .ribbon-satin::before {
+    background: linear-gradient(90deg, var(--ribbon) 0 40%, rgb(255 255 255 / .3) 0 60%, var(--ribbon) 0);
+  }
+  .ribbon-satin::after { background: linear-gradient(var(--ribbon) 0 40%, rgb(255 255 255 / .3) 0 60%, var(--ribbon) 0); }
 }

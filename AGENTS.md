@@ -66,8 +66,12 @@ Import domain, queries and shared components through `#domain/*`, `#queries/*` a
 - Mount children with `Child(h, { key, props, onEmit })`. Pages are keyed by path.
 - Gifts are wrapped unless the page's "Unwrap all" toggle or the gift's own tile says otherwise
   (`hidden = revealAll === flipped`). Wrapped means the picture blurs under a ribbon (or the tile is wrapping paper
-  from `wrappingPaper(id)` when there's no picture) and the name, shop and notes blur (`.gift-secret`). The overview
-  always shows gifts wrapped. Keep wrapped as the default everywhere a gift appears.
+  when there's no picture) and the name, shop and notes blur (`.gift-secret`). Keep wrapped as the default everywhere
+  a gift appears.
+- Each gift's paper and ribbon come from `giftWrapping(id)` in `src/ui/components/wrapping.ts`: the id seeds a
+  generator that picks from curated palettes, gradient patterns and ribbon layouts, drawn by `.paper-*` and
+  `.ribbon-*` in `src/ui/styles.css`. It must stay deterministic (the server render and hydration must match) and
+  emit only values from its own lists. The page CSP blocks `data:` images, so patterns are gradients, not SVG.
 - The app is a status planner first: who gets what, and where each gift is. Budgets are a secondary detail; don't
   give them bars or headlines. The look takes Giftful's gift grid and Giftwise's per-person rows (see the top of
   `src/ui/styles.css`). The font is Maple Mono everywhere. Use the theme tokens and the classes in
