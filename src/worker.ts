@@ -46,9 +46,9 @@ export default ChristmasWorker.make(
     const production = (yield* Alchemy.Stage) === CHRISTMAS_PRODUCTION_STAGE;
     const assets = yield* ChristmasAssets;
     // Live stages name their owners; `alchemy dev` signs everyone in as the local owner.
-    const owners = production ? yield* Config.String("CHRISTMAS_OWNER_EMAILS") : LOCAL_OWNER;
-    const hostname = production ? yield* Config.String("CHRISTMAS_HOSTNAME").pipe(Config.withDefault("")) : "";
-    const currency = yield* Config.String("CHRISTMAS_CURRENCY").pipe(Config.withDefault("EUR"));
+    const owners = production ? yield* Config.String("OWNER_EMAILS") : LOCAL_OWNER;
+    const hostname = production ? yield* Config.String("APP_HOSTNAME").pipe(Config.withDefault("")) : "";
+    const currency = yield* Config.String("CURRENCY").pipe(Config.withDefault("EUR"));
     return {
       main: import.meta.url,
       build: effectUiBuild,
@@ -61,7 +61,7 @@ export default ChristmasWorker.make(
         previews: false,
       },
       dev: { port: 1340, access: { aud: "christmas-dev", identity: { email: LOCAL_OWNER } } },
-      env: { ASSETS: assets, CHRISTMAS_OWNER_EMAILS: owners, CHRISTMAS_CURRENCY: currency },
+      env: { ASSETS: assets, OWNER_EMAILS: owners, CURRENCY: currency },
       compatibility: { date: CHRISTMAS_WORKER_COMPATIBILITY_DATE, flags: CHRISTMAS_WORKER_COMPATIBILITY_FLAGS },
       observability: { enabled: true, logs: { enabled: true, invocationLogs: true, persist: false } },
     };
@@ -82,7 +82,7 @@ export default ChristmasWorker.make(
     const api = yield* HttpRouter.toHttpEffect(
       ListsApiNoDeps.pipe(
         Layer.provide(
-          Layer.unwrap(Effect.map(binding<string>("CHRISTMAS_CURRENCY"), (currency) => Lists.layerNoDeps({ currency: currency ?? "EUR" }))),
+          Layer.unwrap(Effect.map(binding<string>("CURRENCY"), (currency) => Lists.layerNoDeps({ currency: currency ?? "EUR" }))),
         ),
         Layer.provide([storage, LinkPreview.layer.pipe(Layer.provide(FetchHttpClient.layer))]),
         Layer.provide(HttpServer.layerServices),
@@ -96,7 +96,7 @@ export default ChristmasWorker.make(
         // Access stops everyone else at the edge. This makes sure the request came through it, as an owner.
         const access = yield* Cloudflare.Access.Context;
         const identity = access === undefined ? undefined : yield* access.getIdentity().pipe(Effect.orElseSucceed(() => undefined));
-        const owners = emailList((yield* binding<string>("CHRISTMAS_OWNER_EMAILS")) ?? "");
+        const owners = emailList((yield* binding<string>("OWNER_EMAILS")) ?? "");
         const email = identity?.email?.toLowerCase();
         if (email === undefined || !owners.has(email)) {
           return HttpServerResponse.fromWeb(withHeaders(new Response("Forbidden\n", { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8" } })));

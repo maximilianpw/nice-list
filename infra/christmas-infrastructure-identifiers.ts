@@ -4,7 +4,7 @@
  * Names the Cloudflare account that live stages deploy to. The stack refuses any other account and pins the state
  * store to it, so a login that also reaches a work or client account cannot plan, bootstrap state, or deploy there.
  */
-export const CHRISTMAS_CLOUDFLARE_ACCOUNT_ID_VARIABLE = "CHRISTMAS_CLOUDFLARE_ACCOUNT_ID";
+export const DEPLOY_ACCOUNT_ID_VARIABLE = "DEPLOY_ACCOUNT_ID";
 
 /** The one stage that owns production data and keeps fixed physical names. */
 export const CHRISTMAS_PRODUCTION_STAGE = "production";

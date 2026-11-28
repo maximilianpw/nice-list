@@ -4,7 +4,7 @@ import * as Alchemy from 'alchemy'
 import { ConfigProvider, Effect, Exit, Redacted } from 'effect'
 
 import { requireChristmasInfrastructure } from './christmas-infrastructure-guard.ts'
-import { CHRISTMAS_CLOUDFLARE_ACCOUNT_ID_VARIABLE } from './christmas-infrastructure-identifiers.ts'
+import { DEPLOY_ACCOUNT_ID_VARIABLE } from './christmas-infrastructure-identifiers.ts'
 
 const appAccountId = 'a'.repeat(32)
 const otherAccountId = '0'.repeat(32)
@@ -20,7 +20,7 @@ const runGuard = (run: {
       Effect.provideService(
         ConfigProvider.ConfigProvider,
         ConfigProvider.fromUnknown(
-          run.configured === undefined ? {} : { [CHRISTMAS_CLOUDFLARE_ACCOUNT_ID_VARIABLE]: run.configured },
+          run.configured === undefined ? {} : { [DEPLOY_ACCOUNT_ID_VARIABLE]: run.configured },
         ),
       ),
       Effect.provideService(Alchemy.Stage, run.stage),

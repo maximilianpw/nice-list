@@ -2,7 +2,7 @@ import * as Cloudflare from '@alchemy.run/cloudflare'
 import * as Alchemy from 'alchemy'
 import { Config, Effect, Layer } from 'effect'
 
-import { CHRISTMAS_CLOUDFLARE_ACCOUNT_ID_VARIABLE } from './christmas-infrastructure-identifiers.ts'
+import { DEPLOY_ACCOUNT_ID_VARIABLE } from './christmas-infrastructure-identifiers.ts'
 import { localCloudflareProviders } from './local-providers.ts'
 import { isLocalChristmasStage, parseChristmasInfrastructureStage } from './christmas-infrastructure-stage.ts'
 import type { ChristmasInfrastructureStage } from './christmas-infrastructure-stage.ts'
@@ -23,12 +23,12 @@ const permittedChristmasStage: Effect.Effect<ChristmasInfrastructureStage, never
 )
 
 /** The account live stages deploy to, or a defect saying how to set it. */
-const christmasAccountId: Effect.Effect<string> = Config.String(CHRISTMAS_CLOUDFLARE_ACCOUNT_ID_VARIABLE).pipe(
+const christmasAccountId: Effect.Effect<string> = Config.String(DEPLOY_ACCOUNT_ID_VARIABLE).pipe(
   Effect.map((accountId) => accountId.trim()),
   Effect.filterOrFail((accountId) => /^[0-9a-f]{32}$/u.test(accountId)),
   Effect.catch(() =>
     Effect.die(
-      `Set ${CHRISTMAS_CLOUDFLARE_ACCOUNT_ID_VARIABLE} in .env to the 32-character ID of the Cloudflare account to deploy to.`,
+      `Set ${DEPLOY_ACCOUNT_ID_VARIABLE} in .env to the 32-character ID of the Cloudflare account to deploy to.`,
     ),
   ),
 )
@@ -63,7 +63,7 @@ export const requireChristmasInfrastructure: Effect.Effect<
   const { accountId } = yield* yield* Cloudflare.CloudflareEnvironment
   if (accountId !== expected) {
     return yield* Effect.die(
-      `Credentials resolve Cloudflare account ${accountId}, but ${CHRISTMAS_CLOUDFLARE_ACCOUNT_ID_VARIABLE} is ${expected}.`,
+      `Credentials resolve Cloudflare account ${accountId}, but ${DEPLOY_ACCOUNT_ID_VARIABLE} is ${expected}.`,
     )
   }
 })

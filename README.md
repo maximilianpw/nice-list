@@ -92,10 +92,10 @@ cp .env.example .env
 
 | Variable | Required | What it is |
 |---|---|---|
-| `CHRISTMAS_CLOUDFLARE_ACCOUNT_ID` | yes | Your account ID (dashboard → *Account home* → ⋯ next to the account → *Copy account ID*). Deploys refuse any other account, so a login that also reaches a work account can't deploy there by mistake. |
-| `CHRISTMAS_OWNER_EMAILS` | yes | Comma-separated emails allowed in, e.g. `you@example.com,partner@example.com`. Access checks them at the edge, and the Worker checks them again. |
-| `CHRISTMAS_HOSTNAME` | no | A custom domain on a zone in the same account, e.g. `gifts.example.com`. Leave it out to use the `workers.dev` address. |
-| `CHRISTMAS_CURRENCY` | no | ISO 4217 code for budgets and gifts without a price. Defaults to `EUR`. |
+| `DEPLOY_ACCOUNT_ID` | yes | Your account ID (dashboard → *Account home* → ⋯ next to the account → *Copy account ID*). Deploys refuse any other account, so a login that also reaches a work account can't deploy there by mistake. |
+| `OWNER_EMAILS` | yes | Comma-separated emails allowed in, e.g. `you@example.com,partner@example.com`. Access checks them at the edge, and the Worker checks them again. |
+| `APP_HOSTNAME` | no | A custom domain on a zone in the same account, e.g. `gifts.example.com`. Leave it out to use the `workers.dev` address. |
+| `CURRENCY` | no | ISO 4217 code for budgets and gifts without a price. Defaults to `EUR`. |
 
 `.env` is git-ignored. Keep it that way.
 
@@ -127,7 +127,7 @@ install it only on devices you trust. Access sessions last 30 days, after which 
 
 - **Update:** `git pull && bun install && bunx alchemy deploy --stage production`. Database migrations in
   `migrations/` run during the deploy.
-- **Add or remove people who can sign in:** change `CHRISTMAS_OWNER_EMAILS` and deploy again.
+- **Add or remove people who can sign in:** change `OWNER_EMAILS` and deploy again.
 - **Try changes safely:** `--stage preview-<name>` deploys an isolated copy with its own database and bucket. Only
   `production` uses your owner list, so a preview's Access policy lets nobody in until you change that.
   `bunx alchemy destroy --stage preview-<name>` removes it.
