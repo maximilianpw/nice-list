@@ -1,9 +1,9 @@
 <div align="center">
 
-# 🎄 Christmas list
+# 🎄 Nice List
 
 **Who gets what, and where every gift is.**<br>
-A private gift planner that keeps everything wrapped until you choose to peek.
+A private Christmas gift planner for everyone on your nice list, with every gift wrapped until you choose to peek.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png">
@@ -56,7 +56,7 @@ The app is one Cloudflare Worker with a D1 database (people and gifts), an R2 bu
 Access application in front. [Alchemy](https://alchemy.run) creates all of it from `alchemy.run.ts`, so deploying
 is a single command.
 
-For a family's Christmas list it fits within the free allowances of Workers, D1 and R2. Zero Trust's Free plan covers
+For a family's Christmas it fits within the free allowances of Workers, D1 and R2. Zero Trust's Free plan covers
 up to 50 people signing in. See Cloudflare's [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/),
 [R2 pricing](https://developers.cloudflare.com/r2/pricing/) and [Zero Trust plans](https://www.cloudflare.com/plans/zero-trust-services/).
 
@@ -64,7 +64,7 @@ up to 50 people signing in. See Cloudflare's [Workers pricing](https://developer
 
 - A [Cloudflare account](https://dash.cloudflare.com/sign-up).
 - [Bun](https://bun.sh) 1.3 or newer.
-- This repository: `git clone https://github.com/maximilianpw/christmas-list && cd christmas-list && bun install`
+- This repository: `git clone https://github.com/maximilianpw/nice-list && cd nice-list && bun install`
 
 ### 1. Turn on Zero Trust (once per account)
 

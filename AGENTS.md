@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Private Christmas gift tracker: Effect UI pages, an Effect `HttpApi`, D1 and R2, deployed with Alchemy behind
+Nice List, a private Christmas gift tracker: Effect UI pages, an Effect `HttpApi`, D1 and R2, deployed with Alchemy behind
 Cloudflare Access. See `README.md` for what it does and how to run it.
 
 ## Checks

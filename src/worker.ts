@@ -55,7 +55,7 @@ export default ChristmasWorker.make(
       // Without a hostname the app lives on workers.dev, which Access protects the same way.
       ...(hostname === "" ? { workersDev: true } : { workersDev: false, domain: hostname }),
       access: {
-        name: "Christmas lists",
+        name: "Nice List",
         policies: [{ decision: "allow" as const, include: [...emailList(owners)].map((email) => ({ email: { email } })) }],
         sessionDuration: "720h",
         previews: false,

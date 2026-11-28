@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "christmas",
+      "name": "nice-list",
       "dependencies": {
         "@alchemy.run/cloudflare": "2.0.0-beta.87",
         "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@87a704b",

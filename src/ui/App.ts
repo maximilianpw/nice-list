@@ -34,12 +34,12 @@ export const AppNoDeps = Html.component({
   },
   subscriptions: ({ model }) => [Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route }))],
   // The template wraps the pages' titles; the root's own title is the fallback, written in full.
-  head: () => [Head.titleTemplate((title) => `${title} · Christmas list`), Head.title("Christmas list"), HtmlHead.lang("en")],
+  head: () => [Head.titleTemplate((title) => `${title} · Nice List`), Head.title("Nice List"), HtmlHead.lang("en")],
   view: (h, { route }) => {
     const days = Option.map(AsyncResult.value(h.queries.now), daysUntilChristmas);
     return h.div.class("min-h-dvh").children(
       h.header.class("mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 md:px-8").children(
-        h.a.attr("href", AppRoute.print(overview)).class("text-[15px] font-bold whitespace-nowrap text-ink").children("Christmas list"),
+        h.a.attr("href", AppRoute.print(overview)).class("text-[15px] font-bold whitespace-nowrap text-ink").children("Nice List"),
         Option.match(days, {
           onNone: () => null,
           onSome: (days) =>
