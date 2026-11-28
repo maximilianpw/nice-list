@@ -1,0 +1,88 @@
+# AGENTS.md
+
+Private Christmas gift tracker: Effect UI pages, an Effect `HttpApi`, D1 and R2, deployed with Alchemy behind
+Cloudflare Access. See `README.md` for what it does and how to run it.
+
+## Checks
+
+- `bun run check` runs typecheck, tests and build. Run it before finishing any change.
+- `bun run dev` runs the whole stack offline on the `local` stage. Use it to exercise UI or API changes through the
+  real Worker.
+- Effect UI docs for the pinned build: `node_modules/@effect/ui/AGENTS.md`. Effect docs: `node_modules/effect`'s
+  sources, or `LLMS.md` and `ai-docs/` in the Effect repository.
+
+## Safety
+
+- Never run `alchemy deploy`, `plan`, `destroy` or `login`, or a remote migration, without the user's go-ahead for
+  that run. `alchemy dev --stage local` is credential-free and fine.
+- Never read or commit `.env`. Live runs are pinned to the account in `CHRISTMAS_CLOUDFLARE_ACCOUNT_ID` (set in
+  `.env`); don't widen the guard in `infra/christmas-infrastructure-guard.ts`. The repo is public: no account IDs,
+  emails, hostnames or real gift data in code, docs, tests or screenshots.
+- Anything the link preview fetches is untrusted. Keep `fetchableAddress` (no private hosts, IP literals or
+  non-default ports), the size and time limits, the picture type allowlist, and the sandbox CSP on `/images/`.
+
+## Layout
+
+```
+alchemy.run.ts         the stack: data, assets Worker, app Worker
+infra/                 stage/account guard, identifiers, resources, local providers
+migrations/            plain SQL, applied by Alchemy in file order
+src/worker.ts          the app Worker: bindings, Access check, layers; no logic
+src/api/               the HttpApi contract, shared by server and UI
+src/domain/            schemas, branded IDs, errors, pure functions, Query tags
+src/server/<feature>/  services (Context.Service + layers) and their HTTP handlers
+src/server/http/       request routing and security headers
+src/server/pages/      server rendering of the Effect UI app
+src/ui/                App.ts, routes.ts, entry.client.ts
+  queries/             one Query.Service per file
+  components/          shared view pieces and style tokens
+  <feature>/components/  feature components, each with the Commands it runs
+  <feature>/services/  clients the UI's queries and commands use
+  pages/               one component per route, mirroring the URL
+test/                  domain, link parsing, API (HttpApiTest), routing
+```
+
+Import domain, queries and shared components through `#domain/*`, `#queries/*` and `#components/*`.
+
+## Conventions
+
+**Effect**
+- Services are `Context.Service<X, {...}>()("christmas/X")` classes with static layers. `layerNoDeps` leaves the
+  dependencies open for tests; concrete layers are named for what backs them (`layerD1`, `layerR2`, `layerMemory`).
+- Use `Effect.fn("Service.method")` for traced operations and `Effect.fnUntraced` for hot or internal helpers.
+  Fail with `return yield* new SomeError(...)`.
+- Errors are `Schema.TaggedError` classes. Put the HTTP status on the error (`{ httpApiStatus: 404 }`), not in the
+  handler. Storage failures are logged with their cause and surface as `StorageUnavailable` (503).
+- Runtime code takes single bindings as `Effect`s (`Effect<D1Database>`, `Effect<R2Bucket>`), never the whole
+  Worker env. Only `src/worker.ts` reads the env.
+- Money is integer cents with an ISO 4217 currency on each gift. Totals are per currency and never converted.
+
+**Effect UI**
+- Schemas are named `<Component>Props`, `Model`, `Message`, `Events`. Messages say what happened (`ClickedPicture`,
+  `PastedLink`), not what to do. Don't add Noop messages; use `Command.asNoop` or `Component.noop`.
+- Commands live in the file of the component that runs them, as `Command.Service`s whose layers come from
+  `toLayer`. Queries are `Query.Service`s tagged with `ListsTag`, so a successful command refreshes the lists by
+  invalidating the tag.
+- Mount children with `Child(h, { key, props, onEmit })`. Pages are keyed by path.
+- Gifts are wrapped unless the page's "Unwrap all" toggle or the gift's own tile says otherwise
+  (`hidden = revealAll === flipped`). Wrapped means the picture blurs under a ribbon (or the tile is wrapping paper
+  from `wrappingPaper(id)` when there's no picture) and the name, shop and notes blur (`.gift-secret`). The overview
+  always shows gifts wrapped. Keep wrapped as the default everywhere a gift appears.
+- The app is a status planner first: who gets what, and where each gift is. Budgets are a secondary detail; don't
+  give them bars or headlines. The look takes Giftful's gift grid and Giftwise's per-person rows (see the top of
+  `src/ui/styles.css`). The font is Maple Mono everywhere. Use the theme tokens and the classes in
+  `src/ui/components/styles.ts`. Menus and confirmations are `@effect/ui-kit` `Menu` and `Dialog`, not inline UI.
+- Dark mode follows the system (`prefers-color-scheme`). The palette is the token block in `src/ui/styles.css`, so
+  token utilities (`bg-page`, `text-ink`, …) switch on their own. Fixed Tailwind colours (status tints, text on
+  filled buttons) need a `dark:` variant. Product pictures sit on `bg-photo`, which stays light because shops shoot on white.
+- `bun run dev` serves the client build that existed when it started. After `bun run build`, restart it.
+- The pinned `@effect/ui` (pkg.pr.new `87a704b`) predates parts of upstream `LLMS.md`: queries need explicit `args`
+  and `error`, and `Command` modes are `concurrent | switch | queue`.
+
+**Infrastructure**
+- Every Worker is bundled with the `effectUiBuild` pure-annotation override in `src/worker.ts`. Without it,
+  `@effect/ui`'s `Query` registration is dropped.
+- Static files sit on an unroutable assets-only Worker behind a service binding. A Worker that owns static assets
+  doesn't receive `ctx.access`.
+- New resources go in `infra/christmas-resources.ts`, with production names and retention decided there. Also add
+  their kind to `infra/local-providers.ts`, or `alchemy dev` fails on them.

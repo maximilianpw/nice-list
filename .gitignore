@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.alchemy/
+.env
+.env.*
+!.env.example
+*.local
+coverage/
+public/.DS_Store
+.shots/
+.DS_Store

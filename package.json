@@ -1,0 +1,44 @@
+{
+  "name": "christmas",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.3.14",
+  "imports": {
+    "#components/*": "./src/ui/components/*.ts",
+    "#domain/*": "./src/domain/*.ts",
+    "#queries/*": "./src/ui/queries/*.ts"
+  },
+  "overrides": {
+    "@effect/platform-node-shared": "4.1.5",
+    "@cloudflare/workers-types": "5.20260828.1",
+    "@effect/vitest": "4.1.5",
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@87a704b"
+  },
+  "scripts": {
+    "build": "vite build",
+    "dev": "bun run build && alchemy dev --stage local",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "bun run typecheck && bun run test && bun run build"
+  },
+  "dependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@87a704b",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@87a704b",
+    "@fontsource/maple-mono": "5.3.0",
+    "alchemy": "2.0.0-beta.87",
+    "drizzle-orm": "0.44.5",
+    "effect": "4.1.5"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20260828.1",
+    "@effect/vitest": "4.1.5",
+    "@tailwindcss/vite": "4.3.3",
+    "@types/bun": "1.3.14",
+    "happy-dom": "21.0.4",
+    "tailwindcss": "4.3.3",
+    "typescript": "6.0.3",
+    "vite": "8.2.6",
+    "vitest": "4.1.11"
+  }
+}

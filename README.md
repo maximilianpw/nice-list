@@ -1,0 +1,158 @@
+<div align="center">
+
+# 🎄 Christmas list
+
+**Who gets what, and where every gift is.**<br>
+A private gift planner that keeps everything wrapped until you choose to peek.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png">
+  <img alt="The overview: a card per person, each gift drawn as a wrapped present with its status" src="docs/screenshots/overview.png" width="900">
+</picture>
+
+</div>
+
+## 🎅 Santa's checklist
+
+Every gift is somewhere between your browser and the tree. The app tracks where:
+
+| | Status | What it means |
+|---|---|---|
+| 🛒 | **To buy** | On the list, not bought yet |
+| 📦 | **Ordered** | Paid for, the shop is on it |
+| 🚚 | **Shipped** | Somewhere in a sleigh |
+| 📮 | **Ready for pickup** | Waiting at a locker or a counter. Go get it! |
+| 🏠 | **At home** | Hidden in the wardrobe |
+| 🎁 | **Wrapped** | Done. Under the tree |
+
+- **One card per person** shows their gifts and a count like `1 to buy · 1 shipped · 1 to pick up`.
+- **Filter by status across everyone.** "Ready for pickup" gives you the whole pickup run in one screen.
+- **Paste a link** and the app reads the shop's page for the title, price and picture, and keeps its own copy of the
+  picture.
+- **Peek-proof.** Gifts are drawn as wrapped presents. Pictures blur and names hide until you press *Unwrap all*, so
+  nobody reading over your shoulder spoils the surprise.
+- **Budgets**, if you want them, sit quietly in the corner: `€118 / €120`, red when you've gone over. Every
+  currency is counted on its own.
+- **Light and dark**, following your system setting.
+- **Private.** It runs on your own Cloudflare account behind Cloudflare Access, so only the emails you list can open it.
+
+## 📸 Have a look
+
+| Wrapped | Unwrapped |
+|---|---|
+| ![Alice's gifts, wrapped](docs/screenshots/person-wrapped.png) | ![Alice's gifts, unwrapped, with book covers](docs/screenshots/person-unwrapped.png) |
+
+**The pickup run:** everything waiting to be collected, and who it's for.
+
+![The overview filtered to "Ready for pickup"](docs/screenshots/pickup.png)
+
+| Dark mode | On a phone |
+|---|---|
+| ![Alice's gifts in dark mode](docs/screenshots/person-dark.png) | <img alt="The overview on a phone" src="docs/screenshots/mobile.png" width="260"> <img alt="A person's page on a phone, dark" src="docs/screenshots/mobile-dark.png" width="260"> |
+
+## 🦌 Host your own on Cloudflare
+
+The app is one Cloudflare Worker with a D1 database (people and gifts), an R2 bucket (gift pictures) and a Cloudflare
+Access application in front. [Alchemy](https://alchemy.run) creates all of it from `alchemy.run.ts`, so deploying
+is a single command.
+
+For a family's Christmas list it fits within the free allowances of Workers, D1 and R2. Zero Trust's Free plan covers
+up to 50 people signing in. See Cloudflare's [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/),
+[R2 pricing](https://developers.cloudflare.com/r2/pricing/) and [Zero Trust plans](https://www.cloudflare.com/plans/zero-trust-services/).
+
+### What you need
+
+- A [Cloudflare account](https://dash.cloudflare.com/sign-up).
+- [Bun](https://bun.sh) 1.3 or newer.
+- This repository: `git clone https://github.com/maximilianpw/christmas-list && cd christmas-list && bun install`
+
+### 1. Turn on Zero Trust (once per account)
+
+Access is part of Cloudflare Zero Trust, which needs an organisation before anything can be protected.
+
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com), open **Zero Trust** and choose a team name. It becomes
+   `<team>.cloudflareaccess.com`, the address of your login page.
+2. Pick the **Free** plan. Checkout asks for a payment method even on the free plan; you aren't charged.
+3. Add an email login. New organisations only offer "log in with Cloudflare", which your family won't have. Go to
+   **Zero Trust → Integrations → Identity providers → Add new → One-time PIN**. People then sign in by typing their
+   email and the 6-digit code they're sent.
+
+### 2. Configure
+
+```sh
+cp .env.example .env
+```
+
+| Variable | Required | What it is |
+|---|---|---|
+| `CHRISTMAS_CLOUDFLARE_ACCOUNT_ID` | yes | Your account ID (dashboard → *Account home* → ⋯ next to the account → *Copy account ID*). Deploys refuse any other account, so a login that also reaches a work account can't deploy there by mistake. |
+| `CHRISTMAS_OWNER_EMAILS` | yes | Comma-separated emails allowed in, e.g. `you@example.com,partner@example.com`. Access checks them at the edge, and the Worker checks them again. |
+| `CHRISTMAS_HOSTNAME` | no | A custom domain on a zone in the same account, e.g. `gifts.example.com`. Leave it out to use the `workers.dev` address. |
+| `CHRISTMAS_CURRENCY` | no | ISO 4217 code for budgets and gifts without a price. Defaults to `EUR`. |
+
+`.env` is git-ignored. Keep it that way.
+
+### 3. Log in and deploy
+
+```sh
+bunx alchemy login                          # opens a browser to authorise Alchemy on your Cloudflare account
+bunx alchemy plan --stage production        # shows what will be created, without creating it
+bunx alchemy deploy --stage production      # creates it, then prints the app's URL
+```
+
+Open the printed URL. Cloudflare asks for your email, sends a code, and the app opens. 🎉
+
+### Afterwards
+
+- **Update:** `git pull && bun install && bunx alchemy deploy --stage production`. Database migrations in
+  `migrations/` run during the deploy.
+- **Add or remove people who can sign in:** change `CHRISTMAS_OWNER_EMAILS` and deploy again.
+- **Try changes safely:** `--stage preview-<name>` deploys an isolated copy with its own database and bucket. Only
+  `production` uses your owner list, so a preview's Access policy lets nobody in until you change that.
+  `bunx alchemy destroy --stage preview-<name>` removes it.
+- **Tear down:** `bunx alchemy destroy --stage production` removes the Workers and the Access application. The D1
+  database and R2 bucket are kept on purpose, so your list survives. Delete them in the dashboard if you mean it.
+- **Deploy from CI:** set `CI=true`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and the variables above. With
+  `CI=true` Alchemy reads the `CLOUDFLARE_*` variables instead of a login profile.
+
+The stack refuses stage names other than `production`, `preview-<name>` and the local ones (`local`, `dev`, `test`)
+before it reads any state. The guard is `infra/christmas-infrastructure-guard.ts`.
+
+## 🧝 The elves' workshop
+
+```sh
+bun install
+bun run dev      # builds the client, then runs everything locally on http://localhost:1340
+bun run check    # typecheck, tests, build
+```
+
+`bun run dev` uses Alchemy's local D1, R2 and workerd. It needs no Cloudflare account, creates nothing remote, and
+signs every request in as `owner@example.test`. After changing client code, run `bun run build` and restart
+`bun run dev`. If a stopped dev server leaves its sidecar holding the ports, run
+`pkill -f alchemy/src/Local/Sidecar.ts`.
+
+**What's under the tree:**
+
+- **UI:** [Effect UI](https://github.com/Effect-TS/ui) (`@effect/ui`, `@effect/ui-kit`) with Tailwind 4 and the
+  [Maple Mono](https://github.com/subframe7536/maple-font) font, rendered on the server and hydrated in the browser.
+- **Server:** [Effect](https://effect.website) 4 `HttpApi` with a typed client, Drizzle on D1, and pictures in R2.
+- **Infrastructure:** [Alchemy](https://alchemy.run) 2. One stack holds D1, R2, an assets-only Worker, and the
+  Access-protected app Worker.
+
+Migrations are plain SQL files in `migrations/`. Add new ones as `0001_<change>.sql`, and keep
+`src/server/persistence/schema.ts` in step. `AGENTS.md` has the conventions for working on the code.
+
+### 🔗 How link previews work
+
+The Worker fetches the pasted page itself, and only plain public `http(s)` addresses. It refuses IP literals, private
+ranges, `localhost`, non-default ports and credentials in the URL. Pages are capped at 2 MB, pictures at 5 MB (AVIF,
+GIF, JPEG, PNG or WebP), and each fetch gets 8 seconds. It reads Open Graph and Twitter tags first, then JSON-LD
+`Product` data, then the page title and common product-image hints, and trims shop names and SEO noise off the title.
+Some shops block automated fetches. Their gifts are still added from the link, and you can fill in the title, price
+and picture by hand.
+
+The screenshots use [books.toscrape.com](https://books.toscrape.com), a sandbox bookshop made for scraping practice.
+
+## 📜 License
+
+[MIT](LICENSE). Merry Christmas! ⛄

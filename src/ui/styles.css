@@ -1,0 +1,99 @@
+@import 'tailwindcss';
+@import '@fontsource/maple-mono/400.css';
+@import '@fontsource/maple-mono/500.css';
+@import '@fontsource/maple-mono/600.css';
+@import '@fontsource/maple-mono/700.css';
+@import '@fontsource/maple-mono/800.css';
+
+/*
+ * Copied from two references for this kind of app:
+ * - Giftful (giftful.com), for the gift grid: 16px picture tiles with no card around them, and its two greens.
+ * The type is Maple Mono throughout. Hidden gifts are drawn wrapped.
+ * - Giftwise (getgiftwise.com), for the planning parts: a one-sentence summary, a row per person with
+ *   "spent of budget" and a thin bar, and quiet status pills.
+ */
+@theme {
+  --color-page: #fffdf8;
+  --color-ink: #1a1a17;
+  --color-muted: #6e6a62;
+  --color-faint: #a29d93;
+  --color-line: #ece6da;
+  --color-tile: #f4efe5;
+  /* Behind product pictures: shops shoot on white, so this stays light in the dark theme too. */
+  --color-photo: #f4efe5;
+  --color-forest: #1d4d35;
+  --color-bar: #2f7d4f;
+  --color-over: #dc2626;
+  --font-sans: 'Maple Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: 'Maple Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* The dark theme follows the system's setting. The utilities read these variables, so they switch with it. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: #151412;
+    --color-ink: #ece8e1;
+    --color-muted: #a39e94;
+    --color-faint: #6f6a62;
+    --color-line: #2c2a26;
+    --color-tile: #211f1c;
+    --color-photo: #e6e1d8;
+    --color-forest: #6cc08f;
+    --color-bar: #4caf73;
+    --color-over: #f87171;
+  }
+}
+
+@layer base {
+  html { color-scheme: light dark; }
+  body {
+    margin: 0;
+    min-width: 320px;
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible { outline: 2px solid var(--color-forest); outline-offset: 2px; }
+}
+
+@layer components {
+  /* Monospace headings run wide; tightening them keeps large sizes on one line. */
+  .display { font-family: var(--font-display); letter-spacing: -0.04em; }
+
+  /*
+   * Gifts stay wrapped until asked for, so a list can be open with its people nearby: the picture blurs under a
+   * ribbon, a gift without one is drawn as wrapping paper, and its name and shop blur too.
+   */
+  .gift-picture { transition: filter 200ms ease, transform 200ms ease; }
+  .gift-picture[data-hidden] { filter: blur(18px) saturate(.7); transform: scale(1.2); }
+  .gift-secret { transition: filter 200ms ease; }
+  .gift-secret[data-hidden] { filter: blur(6px); user-select: none; }
+  @media (prefers-reduced-motion: reduce) { .gift-picture, .gift-secret { transition: none; } }
+
+  .paper-holly {
+    --ribbon: #e2b84f; background-color: #b3261e;
+    background-image: radial-gradient(rgb(255 255 255 / .24) 1.3px, transparent 1.5px); background-size: 12px 12px;
+  }
+  .paper-pine {
+    --ribbon: #c8342b; background-color: #1d4d35;
+    background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / .09) 0 5px, transparent 5px 12px);
+  }
+  .paper-gold {
+    --ribbon: #1d4d35; background-color: #e2b84f;
+    background-image: radial-gradient(rgb(255 255 255 / .4) 1.3px, transparent 1.5px); background-size: 10px 10px;
+  }
+  .paper-snow {
+    --ribbon: #b3261e; background-color: #f4efe5;
+    background-image: repeating-linear-gradient(90deg, rgb(179 38 30 / .12) 0 2px, transparent 2px 14px);
+  }
+  @media (prefers-color-scheme: dark) {
+    .paper-snow { --ribbon: #c8342b; background-color: #2a2622; background-image: repeating-linear-gradient(90deg, rgb(200 52 43 / .25) 0 2px, transparent 2px 14px); }
+  }
+
+  /* A ribbon tied both ways round the box. */
+  .ribbon { position: absolute; inset: 0; pointer-events: none; }
+  .ribbon::before, .ribbon::after { content: ''; position: absolute; background: var(--ribbon, #b3261e); }
+  .ribbon::before { top: 0; bottom: 0; left: 50%; width: 9%; transform: translateX(-50%); }
+  .ribbon::after { left: 0; right: 0; top: 50%; height: 9%; transform: translateY(-50%); }
+}
