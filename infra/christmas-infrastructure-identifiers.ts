@@ -9,12 +9,6 @@ export const DEPLOY_ACCOUNT_ID_VARIABLE = "DEPLOY_ACCOUNT_ID";
 /** The one stage that owns production data and keeps fixed physical names. */
 export const CHRISTMAS_PRODUCTION_STAGE = "production";
 
-/**
- * The one stack: data, the assets-only Worker and the app Worker. Production data is retained when the stack is
- * destroyed, so it outlives the Workers.
- */
-export const CHRISTMAS_STACK_NAME = "Christmas";
-
 /** Logical ID of the stage's D1 database: people and gifts. */
 export const CHRISTMAS_DATABASE_LOGICAL_ID = "ChristmasDatabase";
 
