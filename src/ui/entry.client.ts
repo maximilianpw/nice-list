@@ -15,6 +15,10 @@ if (container === null || state === undefined || state === null) throw new Error
 // The Worker wrote this with `HtmlServer.serializeState`, for this same app.
 const serverState: Renderer.State = JSON.parse(state);
 
+// The service worker makes the app installable and keeps the last-seen pages for offline use (`public/sw.js`).
+// Without it the app still works, so a failed registration is ignored.
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+
 // Only platform Layers here: each page provides its own queries and commands.
 Effect.gen(function* () {
   const root = yield* HtmlHydrate.hydrateEffect(App, Router.props(AppRoute), container, serverState);

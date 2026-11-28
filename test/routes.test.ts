@@ -44,6 +44,21 @@ describe("handleRequest", () => {
       // Outside the pictures' key space, the path is a page, not a picture.
       assert.strictEqual((yield* handleRequest(routes, new Request(`${origin}/images/..%2Fsecret`, { method: "DELETE" }))).status, 405);
     }));
+
+  it.effect("serves the installable-app files from the client build, the service worker uncached", () =>
+    Effect.gen(function* () {
+      const routes = yield* makeRoutes;
+      const worker = yield* handleRequest(routes, new Request(`${origin}/sw.js`));
+      assert.strictEqual(yield* Effect.promise(() => worker.text()), "asset");
+      assert.strictEqual(worker.headers.get("Cache-Control"), "no-cache");
+      const manifest = yield* handleRequest(routes, new Request(`${origin}/manifest.webmanifest`));
+      assert.strictEqual(yield* Effect.promise(() => manifest.text()), "asset");
+      const icon = yield* handleRequest(routes, new Request(`${origin}/icons/icon-192.png`));
+      assert.strictEqual(icon.headers.get("Cache-Control"), "private, max-age=86400");
+      // Anything else under /icons/ is a page path, not a file from the build.
+      const other = yield* handleRequest(routes, new Request(`${origin}/icons/page.html`));
+      assert.notStrictEqual(yield* Effect.promise(() => other.text()), "asset");
+    }));
 });
 
 describe("isSameOrigin", () => {

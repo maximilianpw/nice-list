@@ -40,11 +40,24 @@ const inProcessHttpClient = (origin: string, handle: (request: Request) => Promi
     ),
   );
 
+/**
+ * Makes the app installable. Access guards the manifest like everything else, and browsers fetch a manifest without
+ * cookies unless told otherwise, hence `use-credentials`. The theme colours match the page, light and dark.
+ */
+const installableAppHead = [
+  `<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">`,
+  `<link rel="icon" href="/favicon.svg" type="image/svg+xml">`,
+  `<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">`,
+  `<meta name="apple-mobile-web-app-title" content="Nice List">`,
+  `<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fffdf8">`,
+  `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#151412">`,
+].join("");
+
 const pageDocument = <Model>(page: HtmlServer.Rendered<Model>, client: ClientEntry): string => {
   const styles = (client.css ?? []).map((file) => `<link rel="stylesheet" href="/${file}">`).join("");
   return `<!doctype html>
 <html ${page.htmlAttributes}>
-  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#1f5f46">${page.head}${styles}</head>
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${installableAppHead}${page.head}${styles}</head>
   <body ${page.bodyAttributes}>
     <div id="app">${page.html}</div>
     <script type="application/json" id="state">${HtmlServer.serializeState(page.state)}</script>

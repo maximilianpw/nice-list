@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="public/icons/icon-192.png" alt="" width="96">
+
 # 🎄 Nice List
 
 **Who gets what, and where every gift is.**<br>
@@ -34,6 +36,8 @@ Every gift is somewhere between your browser and the tree. The app tracks where:
 - **Budgets**, if you want them, sit quietly in the corner: `€118 / €120`, red when you've gone over. Every
   currency is counted on its own.
 - **Light and dark**, following your system setting.
+- **Install it like an app** on your phone or computer. It opens offline with what you last saw, handy at a pickup
+  point with no signal.
 - **Private.** It runs on your own Cloudflare account behind Cloudflare Access, so only the emails you list can open it.
 
 ## 📸 Have a look
@@ -101,6 +105,20 @@ bunx alchemy deploy --stage production      # creates it, then prints the app's 
 ```
 
 Open the printed URL. Cloudflare asks for your email, sends a code, and the app opens. 🎉
+
+### 📱 Install it on your phone
+
+Nice List is a Progressive Web App. Once you've signed in:
+
+- **iPhone or iPad (Safari):** Share → *Add to Home Screen*.
+- **Android (Chrome):** ⋮ → *Install app* (or *Add to Home screen*).
+- **Desktop (Chrome, Edge):** the install icon at the right of the address bar.
+
+Long-press the icon on Android, or right-click it on desktop, for shortcuts to *Ready for pickup* and *To buy*.
+
+A service worker (`public/sw.js`) keeps the last copy of each page you've opened, so the app opens without a
+connection. That copy is shown only while you're offline, and changes need a connection. It lives on your device, so
+install it only on devices you trust. Access sessions last 30 days, after which the app asks you to sign in again.
 
 ### Afterwards
 

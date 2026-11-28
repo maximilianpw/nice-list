@@ -43,6 +43,13 @@ const servePicture = (routes: ChristmasRoutes, key: string) =>
     Effect.catch(() => Effect.succeed(withHeaders(text("The picture is unavailable", 503)))),
   );
 
+/** The `Cache-Control` for one of the installable-app files at `pathname`, or null when it isn't one. */
+const installableAppFileCaching = (pathname: string): string | null => {
+  if (pathname === "/sw.js" || pathname === "/manifest.webmanifest") return "no-cache";
+  if (pathname === "/favicon.svg" || /^\/icons\/[a-z0-9-]+\.png$/u.test(pathname)) return "private, max-age=86400";
+  return null;
+};
+
 /** Answers one request from the owner, whose identity the Worker already checked. */
 export const handleRequest = (routes: ChristmasRoutes, request: Request): Effect.Effect<Response> =>
   Effect.gen(function* () {
@@ -62,6 +69,14 @@ export const handleRequest = (routes: ChristmasRoutes, request: Request): Effect
     if (pathname.startsWith("/assets/")) {
       const response = yield* Effect.promise(() => routes.assets.fetch(request));
       return withHeaders(response, response.ok ? { "Cache-Control": "private, max-age=31536000, immutable" } : {});
+    }
+
+    // The installable-app files Vite copies from `public/`. The service worker and manifest are checked for updates
+    // on every load; the icons can be kept for a day.
+    const appFileCaching = installableAppFileCaching(pathname);
+    if (appFileCaching !== null) {
+      const response = yield* Effect.promise(() => routes.assets.fetch(request));
+      return withHeaders(response, response.ok ? { "Cache-Control": appFileCaching } : {});
     }
 
     const context = yield* Effect.context<never>();
