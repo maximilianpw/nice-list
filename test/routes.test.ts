@@ -33,6 +33,19 @@ describe("handleRequest", () => {
       assert.strictEqual(own.headers.get("Cache-Control"), "private, no-store");
     }));
 
+  it.effect("passes MCP clients' requests to the endpoint and refuses browsers'", () =>
+    Effect.gen(function* () {
+      const routes = yield* makeRoutes;
+      const post = (headers: Record<string, string>) => new Request(`${origin}/mcp`, { method: "POST", headers });
+      const client = yield* handleRequest(routes, post({ "Content-Type": "application/json" }));
+      assert.strictEqual(client.status, 200);
+      assert.strictEqual(yield* Effect.promise(() => client.text()), "api");
+      // A form on another site, and even the app's own pages, are browsers.
+      assert.strictEqual((yield* handleRequest(routes, post({ "Sec-Fetch-Site": "cross-site" }))).status, 403);
+      assert.strictEqual((yield* handleRequest(routes, post({ "Sec-Fetch-Site": "same-origin" }))).status, 403);
+      assert.strictEqual((yield* handleRequest(routes, post({ Origin: "https://evil.example" }))).status, 403);
+    }));
+
   it.effect("serves stored pictures sandboxed, and 404s unknown ones", () =>
     Effect.gen(function* () {
       const routes = yield* makeRoutes;

@@ -32,6 +32,7 @@ src/api/               the HttpApi contract, shared by server and UI
 src/domain/            schemas, branded IDs, errors, pure functions, Query tags
 src/server/<feature>/  services (Context.Service + layers) and their HTTP handlers
 src/server/http/       request routing and security headers
+src/server/mcp/        the MCP tools (tools.ts) and the /mcp endpoint over Lists (http.ts)
 src/server/pages/      server rendering of the Effect UI app
 src/ui/                App.ts, routes.ts, entry.client.ts
   queries/             one Query.Service per file
@@ -91,10 +92,22 @@ Import domain, queries and shared components through `#domain/*`, `#queries/*` a
 - The pinned `@effect/ui` (pkg.pr.new `87a704b`) predates parts of upstream `LLMS.md`: queries need explicit `args`
   and `error`, and `Command` modes are `concurrent | switch | queue`.
 
+**MCP**
+- `/mcp` serves only the stateless MCP revision (`2026-07-28`) through `McpServer.layerHttpRequestScoped`: a Worker
+  keeps no sessions. Tools call `Lists`, like the API's handlers; when the API gains an operation, give it a tool.
+- Tool failures are the domain's tagged errors, returned as error results. Mark tools with `Tool.Readonly`,
+  `Tool.Destructive`, `Tool.Idempotent` and `Tool.OpenWorld` (the shop-reading ones are open-world), and keep result
+  numbers `Schema.Int` where they're whole, so the JSON Schema stays plain.
+- The route refuses anything a browser sent (`isFromBrowser`), so pages and other sites can't use the Access cookie.
+
 **Infrastructure**
 - Every Worker is bundled with the `effectUiBuild` pure-annotation override in `src/worker.ts`. Without it,
   `@effect/ui`'s `Query` registration is dropped.
 - Static files sit on an unroutable assets-only Worker behind a service binding. A Worker that owns static assets
   doesn't receive `ctx.access`.
+- The Access application is `ChristmasAccess` in `infra/christmas-resources.ts`, declared at `ChristmasWorker/Access`
+  (the address Alchemy's built-in `access: { policies }` used) so deploys update it in place. Keep that address and
+  its managed OAuth, which is how MCP clients sign in. Alchemy reads it only on live stages, so it needs no local
+  provider.
 - New resources go in `infra/christmas-resources.ts`, with production names and retention decided there. Also add
   their kind to `infra/local-providers.ts`, or `alchemy dev` fails on them.

@@ -13,12 +13,13 @@ import {
   CHRISTMAS_WORKER_COMPATIBILITY_FLAGS,
   CHRISTMAS_WORKER_LOGICAL_ID,
 } from "../infra/christmas-infrastructure-identifiers.ts";
-import { ChristmasAssets, ChristmasDatabase, ChristmasPictures } from "../infra/christmas-resources.ts";
+import { ChristmasAccess, ChristmasAssets, ChristmasDatabase, ChristmasPictures } from "../infra/christmas-resources.ts";
 import { ImageStore } from "./server/images/ImageStore.ts";
 import { LinkPreview } from "./server/links/LinkPreview.ts";
 import { ListsApiNoDeps } from "./server/lists/http.ts";
 import { Lists } from "./server/lists/Lists.ts";
 import { handleRequest } from "./server/http/routes.ts";
+import { NiceListMcpNoDeps } from "./server/mcp/http.ts";
 import { withHeaders } from "./server/http/security-headers.ts";
 import { Store } from "./server/persistence/Store.ts";
 
@@ -54,12 +55,8 @@ export default ChristmasWorker.make(
       build: effectUiBuild,
       // Without a hostname the app lives on workers.dev, which Access protects the same way.
       ...(hostname === "" ? { workersDev: true } : { workersDev: false, domain: hostname }),
-      access: {
-        name: "Nice List",
-        policies: [{ decision: "allow" as const, include: [...emailList(owners)].map((email) => ({ email: { email } })) }],
-        sessionDuration: "720h",
-        previews: false,
-      },
+      // Alchemy reads the application only on live stages; `dev.access` below stands in for it locally.
+      access: ChristmasAccess([...emailList(owners)]),
       dev: { port: 1340, access: { aud: "christmas-dev", identity: { email: LOCAL_OWNER } } },
       env: { ASSETS: assets, OWNER_EMAILS: owners, CURRENCY: currency },
       compatibility: { date: CHRISTMAS_WORKER_COMPATIBILITY_DATE, flags: CHRISTMAS_WORKER_COMPATIBILITY_FLAGS },
@@ -80,7 +77,7 @@ export default ChristmasWorker.make(
 
     const storage = Layer.mergeAll(Store.layerD1(binding<D1Database>(databaseResource.LogicalId)), pictures);
     const api = yield* HttpRouter.toHttpEffect(
-      ListsApiNoDeps.pipe(
+      Layer.mergeAll(ListsApiNoDeps, NiceListMcpNoDeps).pipe(
         Layer.provide(
           Layer.unwrap(Effect.map(binding<string>("CURRENCY"), (currency) => Lists.layerNoDeps({ currency: currency ?? "EUR" }))),
         ),

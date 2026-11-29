@@ -101,4 +101,5 @@ export const NiceListMcpNoDeps = McpServer.layerHttpRequestScoped({
   protocols: [McpProtocol.v2026_07_28],
   instructions,
   registrations: NiceListMcpToolsNoDeps,
-});
+  // It fails only for a configuration fixed above, such as a sessionful protocol, so a failure is a defect.
+}).pipe(Layer.orDie);

@@ -26,6 +26,13 @@ export const withHeaders = (response: Response, extra: Record<string, string> = 
 };
 
 /**
+ * Whether a browser sent the request. Browsers add `Sec-Fetch-Site` to every request and `Origin` to every
+ * cross-site POST, and pages can't remove either; programs such as MCP clients send neither.
+ */
+export const isFromBrowser = (request: Request): boolean =>
+  request.headers.has("Sec-Fetch-Site") || request.headers.has("Origin");
+
+/**
  * Whether a request that changes something came from the app's own pages. Access's cookie goes with cross-site
  * requests too, so a form on another site could otherwise post to the API.
  */

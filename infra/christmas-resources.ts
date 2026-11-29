@@ -1,5 +1,6 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Alchemy from "alchemy";
+import * as Namespace from "alchemy/Namespace";
 import * as Effect from "effect/Effect";
 import {
   CHRISTMAS_ASSETS_WORKER_LOGICAL_ID,
@@ -10,6 +11,7 @@ import {
   CHRISTMAS_PRODUCTION_STAGE,
   CHRISTMAS_WORKER_COMPATIBILITY_DATE,
   CHRISTMAS_WORKER_COMPATIBILITY_FLAGS,
+  CHRISTMAS_WORKER_LOGICAL_ID,
 } from "./christmas-infrastructure-identifiers.ts";
 
 const isProduction = Effect.map(Alchemy.Stage, (stage) => stage === CHRISTMAS_PRODUCTION_STAGE);
@@ -47,3 +49,30 @@ export const ChristmasAssets = Cloudflare.Worker(CHRISTMAS_ASSETS_WORKER_LOGICAL
   compatibility: { date: CHRISTMAS_WORKER_COMPATIBILITY_DATE, flags: CHRISTMAS_WORKER_COMPATIBILITY_FLAGS },
   assets: { directory: "./dist/client", htmlHandling: "none", notFoundHandling: "none" },
 });
+
+/**
+ * The Access application in front of the app Worker: only `owners` get in, by browser or by an MCP client. Managed
+ * OAuth makes Access the OAuth server MCP clients sign in through, so the Worker sees the same identity either way.
+ * Its tokens last 15 minutes and refresh silently for two weeks, re-checking the policy on each refresh.
+ *
+ * It keeps the logical address Alchemy gave the Worker's own `access: { policies }` application, `<Worker>/Access`,
+ * which can't enable OAuth, so the deployed application is updated in place and keeps its `aud`.
+ */
+export const ChristmasAccess = (owners: ReadonlyArray<string>) =>
+  Cloudflare.Access.Application("Access", {
+    type: "self_hosted",
+    name: "Nice List",
+    policies: [{ decision: "allow" as const, include: owners.map((email) => ({ email: { email } })) }],
+    sessionDuration: "720h",
+    oauthConfiguration: {
+      enabled: true,
+      grant: { accessTokenLifetime: "15m", sessionDuration: "336h" },
+      dynamicClientRegistration: {
+        enabled: true,
+        // Desktop and CLI clients listen on the loopback interface; the Claude apps finish signing in on their own site.
+        allowAnyOnLocalhost: true,
+        allowAnyOnLoopback: true,
+        allowedUris: ["https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"],
+      },
+    },
+  }).pipe(Namespace.push(CHRISTMAS_WORKER_LOGICAL_ID));

@@ -45,6 +45,8 @@ Every gift is somewhere between your browser and the tree. The app tracks where:
 - **Budgets**, if you want them, sit quietly in the corner: `€118 / €120`, red when you've gone over. Each person
   has one for Christmas and one for birthdays, used every year. Every currency is counted on its own.
 - **Light and dark**, following your system setting.
+- **Ask your assistant.** Claude and other MCP clients can read and change your lists through `/mcp`, behind the
+  same sign-in.
 - **Install it like an app** on your phone or computer. It opens offline with what you last saw, handy at a pickup
   point with no signal.
 - **Private.** It runs on your own Cloudflare account behind Cloudflare Access, so only the emails you list can open it.
@@ -129,6 +131,24 @@ A service worker (`public/sw.js`) keeps the last copy of each page you've opened
 connection. That copy is shown only while you're offline, and changes need a connection. A page you haven't opened
 on that device shows an offline notice instead. It lives on your device, so
 install it only on devices you trust. Access sessions last 30 days, after which the app asks you to sign in again.
+
+### 🤖 Ask your AI assistant
+
+The app speaks the [Model Context Protocol](https://modelcontextprotocol.io) at `/mcp`, so an assistant can answer
+"what's left to buy for Mum?" or plan the pickup run, and can add gifts and move them along. It has the app's own
+tools: `overview`, `list_people`, `list_gifts`, `add_gift`, `update_gift`, `refresh_gift`, `remove_gift`,
+`create_person`, `update_person` and `remove_person`. The two removes are marked destructive, so clients ask first.
+
+Add `https://<your app's address>/mcp` as a remote MCP server, for example:
+
+- **Claude (web, desktop, mobile):** Settings → Connectors → *Add custom connector*.
+- **Claude Code:** `claude mcp add --transport http nice-list https://<your app's address>/mcp`
+
+The client opens the same Access sign-in as the app, and only `OWNER_EMAILS` get through. Access issues the client a
+15-minute token that renews itself for two weeks, re-checking your owner list each time; after that you sign in
+again. The endpoint serves the stateless MCP revision `2026-07-28` only, since a Worker keeps no sessions; clients
+that speak only older revisions can't connect. It refuses requests from browsers, so another site can't call it with
+your Access cookie.
 
 ### Afterwards
 

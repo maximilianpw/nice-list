@@ -6,11 +6,12 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import type { ImageStore } from "../images/ImageStore.ts";
 import { imageKeyOf } from "../lists/Lists.ts";
 import { renderPage } from "../pages/render.ts";
-import { isSameOrigin, PAGE_CSP, PICTURE_CSP, withHeaders } from "./security-headers.ts";
+import { MCP_PATH } from "../mcp/http.ts";
+import { isFromBrowser, isSameOrigin, PAGE_CSP, PICTURE_CSP, withHeaders } from "./security-headers.ts";
 
 /** What the Worker serves a request from, built once per isolate. */
 export interface ChristmasRoutes {
-  /** The JSON API under `/api/v1/`, as an Effect HTTP app. */
+  /** The JSON API under `/api/v1/` and the MCP endpoint at `MCP_PATH`, as one Effect HTTP app. */
   readonly api: Effect.Effect<HttpServerResponse.HttpServerResponse, unknown, HttpServerRequest.HttpServerRequest | Scope.Scope>;
   readonly pictures: ImageStore["Service"];
   /** The unroutable Worker holding the client build. */
@@ -19,7 +20,7 @@ export interface ChristmasRoutes {
 
 const text = (body: string, status: number) => new Response(`${body}\n`, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
-/** Runs the API for one web request, inside the current one. */
+/** Runs the API or MCP endpoint for one web request, inside the current one. */
 const callApi = (routes: ChristmasRoutes, request: Request): Effect.Effect<Response> =>
   routes.api.pipe(
     Effect.provideService(HttpServerRequest.HttpServerRequest, HttpServerRequest.fromWeb(request)),
@@ -59,6 +60,13 @@ export const handleRequest = (routes: ChristmasRoutes, request: Request): Effect
   Effect.gen(function* () {
     const { pathname } = new URL(request.url);
     const reading = request.method === "GET" || request.method === "HEAD";
+
+    // MCP clients are programs, not pages. A browser always says where a request came from, so refusing any that
+    // does keeps another site from using the owner's Access cookie to call tools.
+    if (pathname === MCP_PATH) {
+      if (isFromBrowser(request)) return withHeaders(text("Browser requests are refused", 403));
+      return withHeaders(yield* callApi(routes, request));
+    }
 
     if (pathname.startsWith("/api/")) {
       if (!reading && !isSameOrigin(request)) return withHeaders(text("Cross-site requests are refused", 403));

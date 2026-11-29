@@ -19,8 +19,8 @@ const OccasionPlan = Schema.Struct({
   occasion: Occasion,
   label: Schema.String,
   day: Schema.NullOr(Schema.String).annotate({ description: "The occasion's date, YYYY-MM-DD, or null while the birthday is unknown." }),
-  daysUntil: Schema.NullOr(Schema.Number),
-  gifts: Schema.Number,
+  daysUntil: Schema.NullOr(Schema.Int),
+  gifts: Schema.Int,
   status: Schema.String.annotate({ description: 'Where its gifts are, e.g. "2 to buy · 1 shipped · 1 to pick up".' }),
   money: Schema.String.annotate({ description: 'Spent and planned against the budget, e.g. "€49.99 + €35 planned of €120".' }),
 });
@@ -30,7 +30,7 @@ const PersonPlan = Schema.Struct({
   name: Schema.String,
   birthday: Schema.NullOr(Birthday),
   upcoming: Schema.Array(OccasionPlan),
-  stillToBuyFromEarlier: Schema.Number.annotate({
+  stillToBuyFromEarlier: Schema.Int.annotate({
     description: "Gifts still to buy from occasions that are over. Move them to an upcoming occasion with update_gift.",
   }),
 });
