@@ -1,0 +1,67 @@
+<!doctype html>
+<!--
+  Shown by the service worker (`public/sw.js`) when a page can't load and this device has no copy of it. It is saved
+  when the service worker installs, so it must stand alone: no scripts, and only styles inline. The colours are the
+  tokens in `src/ui/styles.css`, laid out like the app's "Nothing here" page.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Offline · Nice List</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fffdf8">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#151412">
+    <style>
+      :root { color-scheme: light dark; --page: #fffdf8; --ink: #1a1a17; --muted: #6e6a62; --line: #ece6da; --forest: #1d4d35; }
+      @media (prefers-color-scheme: dark) {
+        :root { --page: #151412; --ink: #ece8e1; --muted: #a39e94; --line: #2c2a26; --forest: #6cc08f; }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-width: 320px;
+        min-height: 100dvh;
+        background: var(--page);
+        color: var(--ink);
+        font-family: 'Maple Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+        -webkit-font-smoothing: antialiased;
+      }
+      header { max-width: 72rem; margin: 0 auto; padding: 1.25rem; }
+      header a { font-size: 15px; font-weight: 700; color: var(--ink); text-decoration: none; }
+      main { display: grid; justify-items: center; gap: 0.75rem; max-width: 28rem; margin: 12vh auto 0; padding: 0 1.25rem; text-align: center; }
+      h1 { margin: 0; font-size: 2.25rem; font-weight: 800; letter-spacing: -0.04em; }
+      p { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--muted); }
+      nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 0.75rem; }
+      nav a {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 9999px;
+        padding: 0.625rem 1.25rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background-color 150ms, border-color 150ms;
+      }
+      .primary { background: var(--forest); color: #fff; }
+      .primary:hover { background: color-mix(in srgb, var(--forest) 90%, transparent); }
+      .secondary { border: 1px solid var(--line); color: var(--ink); }
+      .secondary:hover { border-color: var(--ink); }
+      :focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+      @media (prefers-color-scheme: dark) { .primary { color: var(--page); } }
+      @media (min-width: 768px) { header { padding: 1.25rem 2rem; } }
+    </style>
+  </head>
+  <body>
+    <header><a href="/">Nice List</a></header>
+    <main>
+      <h1>You're offline</h1>
+      <p>This page hasn't been opened on this device yet, so there's no copy of it to show. Pages you've already opened still work.</p>
+      <nav>
+        <!-- An empty href reloads the address that failed, not this file's. -->
+        <a class="primary" href="">Try again</a>
+        <a class="secondary" href="/">Go to the overview</a>
+      </nav>
+    </main>
+  </body>
+</html>

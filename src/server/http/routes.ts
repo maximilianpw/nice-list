@@ -43,10 +43,14 @@ const servePicture = (routes: ChristmasRoutes, key: string) =>
     Effect.catch(() => Effect.succeed(withHeaders(text("The picture is unavailable", 503)))),
   );
 
-/** The `Cache-Control` for one of the installable-app files at `pathname`, or null when it isn't one. */
-const installableAppFileCaching = (pathname: string): string | null => {
-  if (pathname === "/sw.js" || pathname === "/manifest.webmanifest") return "no-cache";
-  if (pathname === "/favicon.svg" || /^\/icons\/[a-z0-9-]+\.png$/u.test(pathname)) return "private, max-age=86400";
+/**
+ * The headers for one of the installable-app files at `pathname`, or null when it isn't one. The offline page is a
+ * page like the others, so it gets their CSP.
+ */
+const installableAppFileHeaders = (pathname: string): Record<string, string> | null => {
+  if (pathname === "/sw.js" || pathname === "/manifest.webmanifest") return { "Cache-Control": "no-cache" };
+  if (pathname === "/offline.html") return { "Cache-Control": "no-cache", "Content-Security-Policy": PAGE_CSP };
+  if (pathname === "/favicon.svg" || /^\/icons\/[a-z0-9-]+\.png$/u.test(pathname)) return { "Cache-Control": "private, max-age=86400" };
   return null;
 };
 
@@ -71,12 +75,12 @@ export const handleRequest = (routes: ChristmasRoutes, request: Request): Effect
       return withHeaders(response, response.ok ? { "Cache-Control": "private, max-age=31536000, immutable" } : {});
     }
 
-    // The installable-app files Vite copies from `public/`. The service worker and manifest are checked for updates
-    // on every load; the icons can be kept for a day.
-    const appFileCaching = installableAppFileCaching(pathname);
-    if (appFileCaching !== null) {
+    // The installable-app files Vite copies from `public/`. The service worker, manifest and offline page are checked
+    // for updates on every load; the icons can be kept for a day.
+    const appFileHeaders = installableAppFileHeaders(pathname);
+    if (appFileHeaders !== null) {
       const response = yield* Effect.promise(() => routes.assets.fetch(request));
-      return withHeaders(response, response.ok ? { "Cache-Control": appFileCaching } : {});
+      return withHeaders(response, response.ok ? appFileHeaders : {});
     }
 
     const context = yield* Effect.context<never>();

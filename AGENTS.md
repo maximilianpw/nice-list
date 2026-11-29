@@ -82,9 +82,10 @@ Import domain, queries and shared components through `#domain/*`, `#queries/*` a
 - Dark mode follows the system (`prefers-color-scheme`). The palette is the token block in `src/ui/styles.css`, so
   token utilities (`bg-page`, `text-ink`, …) switch on their own. Fixed Tailwind colours (status tints, text on
   filled buttons) need a `dark:` variant. Product pictures sit on `bg-photo`, which stays light because shops shoot on white.
-- The app is installable (PWA): `public/manifest.webmanifest`, `public/sw.js` and the icons, served by
-  `installableAppFileCaching` in `src/server/http/routes.ts`. The service worker never caches writes, errors or
-  Access redirects; bump its cache names when changing what it stores. The icons are rendered from
+- The app is installable (PWA): `public/manifest.webmanifest`, `public/sw.js`, `public/offline.html` and the icons,
+  served by `installableAppFileHeaders` in `src/server/http/routes.ts`. The service worker never caches writes,
+  errors or Access redirects; bump its cache names when changing what it stores. The offline page is shown for pages
+  with no saved copy; it stands alone (no scripts, inline styles), so keep its colours in step with the tokens. The icons are rendered from
   `public/favicon.svg`; keep them in step with it.
 - `bun run dev` serves the client build that existed when it started. After `bun run build`, restart it.
 - The pinned `@effect/ui` (pkg.pr.new `87a704b`) predates parts of upstream `LLMS.md`: queries need explicit `args`

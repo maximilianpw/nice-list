@@ -126,7 +126,8 @@ Nice List is a Progressive Web App. Once you've signed in:
 Long-press the icon on Android, or right-click it on desktop, for shortcuts to *Ready for pickup* and *To buy*.
 
 A service worker (`public/sw.js`) keeps the last copy of each page you've opened, so the app opens without a
-connection. That copy is shown only while you're offline, and changes need a connection. It lives on your device, so
+connection. That copy is shown only while you're offline, and changes need a connection. A page you haven't opened
+on that device shows an offline notice instead. It lives on your device, so
 install it only on devices you trust. Access sessions last 30 days, after which the app asks you to sign in again.
 
 ### Afterwards

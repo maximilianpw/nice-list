@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import { ImageStore } from "../src/server/images/ImageStore.ts";
 import { handleRequest, type ChristmasRoutes } from "../src/server/http/routes.ts";
-import { isSameOrigin } from "../src/server/http/security-headers.ts";
+import { isSameOrigin, PAGE_CSP } from "../src/server/http/security-headers.ts";
 
 const origin = "https://christmas.example.com";
 
@@ -53,6 +53,11 @@ describe("handleRequest", () => {
       assert.strictEqual(worker.headers.get("Cache-Control"), "no-cache");
       const manifest = yield* handleRequest(routes, new Request(`${origin}/manifest.webmanifest`));
       assert.strictEqual(yield* Effect.promise(() => manifest.text()), "asset");
+      // The offline page is saved by the service worker, so it's fetched fresh and locked down like any page.
+      const offline = yield* handleRequest(routes, new Request(`${origin}/offline.html`));
+      assert.strictEqual(yield* Effect.promise(() => offline.text()), "asset");
+      assert.strictEqual(offline.headers.get("Cache-Control"), "no-cache");
+      assert.strictEqual(offline.headers.get("Content-Security-Policy"), PAGE_CSP);
       const icon = yield* handleRequest(routes, new Request(`${origin}/icons/icon-192.png`));
       assert.strictEqual(icon.headers.get("Cache-Control"), "private, max-age=86400");
       // Anything else under /icons/ is a page path, not a file from the build.
