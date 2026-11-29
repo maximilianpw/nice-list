@@ -69,10 +69,15 @@ export const ChristmasAccess = (owners: ReadonlyArray<string>) =>
       grant: { accessTokenLifetime: "15m", sessionDuration: "336h" },
       dynamicClientRegistration: {
         enabled: true,
-        // Desktop and CLI clients listen on the loopback interface; the Claude apps finish signing in on their own site.
+        // Desktop and CLI clients listen on the loopback interface; the Claude apps and the self-hosted Executor
+        // finish signing in on their own sites.
         allowAnyOnLocalhost: true,
         allowAnyOnLoopback: true,
-        allowedUris: ["https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"],
+        allowedUris: [
+          "https://claude.ai/api/mcp/auth_callback",
+          "https://claude.com/api/mcp/auth_callback",
+          "https://executor.maximilian.pw/api/oauth/callback",
+        ],
       },
     },
   }).pipe(Namespace.push(CHRISTMAS_WORKER_LOGICAL_ID));
