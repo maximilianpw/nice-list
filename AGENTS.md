@@ -96,6 +96,8 @@ Import domain, queries and shared components through `#domain/*`, `#queries/*` a
 **MCP**
 - `/mcp` serves only the stateless MCP revision (`2026-07-28`) through `McpServer.layerHttpRequestScoped`: a Worker
   keeps no sessions. Tools call `Lists`, like the API's handlers; when the API gains an operation, give it a tool.
+- `src/server/mcp/legacy.ts` lets session-based clients (`2025-03-26` to `2025-11-25`, such as Executor's) in without
+  a session: it answers `initialize` from `server/discover` and rewrites their later requests into the stateless form.
 - Tool failures are the domain's tagged errors, returned as error results. Mark tools with `Tool.Readonly`,
   `Tool.Destructive`, `Tool.Idempotent` and `Tool.OpenWorld` (the shop-reading ones are open-world), and keep result
   numbers `Schema.Int` where they're whole, so the JSON Schema stays plain.

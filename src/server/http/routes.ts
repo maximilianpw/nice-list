@@ -7,6 +7,7 @@ import type { ImageStore } from "../images/ImageStore.ts";
 import { imageKeyOf } from "../lists/Lists.ts";
 import { renderPage } from "../pages/render.ts";
 import { MCP_PATH } from "../mcp/http.ts";
+import { serveMcp } from "../mcp/legacy.ts";
 import { isFromBrowser, isSameOrigin, PAGE_CSP, PICTURE_CSP, withHeaders } from "./security-headers.ts";
 
 /** What the Worker serves a request from, built once per isolate. */
@@ -65,7 +66,7 @@ export const handleRequest = (routes: ChristmasRoutes, request: Request): Effect
     // does keeps another site from using the owner's Access cookie to call tools.
     if (pathname === MCP_PATH) {
       if (isFromBrowser(request)) return withHeaders(text("Browser requests are refused", 403));
-      return withHeaders(yield* callApi(routes, request));
+      return withHeaders(yield* serveMcp(request, (inner) => callApi(routes, inner)));
     }
 
     if (pathname.startsWith("/api/")) {

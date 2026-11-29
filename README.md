@@ -147,8 +147,8 @@ Add `https://<your app's address>/mcp` as a remote MCP server, for example:
 
 The client opens the same Access sign-in as the app, and only `OWNER_EMAILS` get through. Access issues the client a
 15-minute token that renews itself for two weeks, re-checking your owner list each time; after that you sign in
-again. The endpoint serves the stateless MCP revision `2026-07-28` only, since a Worker keeps no sessions; clients
-that speak only older revisions can't connect. It refuses requests from browsers, so another site can't call it with
+again. The endpoint serves the stateless MCP revision `2026-07-28`, since a Worker keeps no sessions; clients that
+speak only the older session-based revisions (back to `2025-03-26`) are served without a session. It refuses requests from browsers, so another site can't call it with
 your Access cookie.
 
 ### Afterwards
