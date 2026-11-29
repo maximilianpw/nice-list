@@ -2,7 +2,7 @@
 // pickup point with no signal. Pages and API reads go to the network first and fall back to their last good copy.
 // Built assets and stored pictures never change at a URL, so they come from the cache first. Writes, other origins,
 // errors and Cloudflare Access redirects pass straight through and are never cached.
-const PAGES = "nice-list-pages-v1";
+const PAGES = "nice-list-pages-v2";
 const FILES = "nice-list-files-v1";
 const MAX_FILES = 300;
 

@@ -1,4 +1,4 @@
-import { daysUntilChristmas } from "#domain/Summary";
+import { daysUntilChristmas } from "#domain/Occasion";
 import * as Command from "@effect/ui/Command";
 import * as Component from "@effect/ui/Component";
 import * as Head from "@effect/ui/Head";

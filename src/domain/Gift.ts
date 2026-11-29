@@ -1,4 +1,5 @@
 import * as Schema from "effect/Schema";
+import { Occasion } from "./Occasion.ts";
 import { Cents, PersonId } from "./Person.ts";
 
 export const GiftId = Schema.String.pipe(Schema.brand("GiftId"));
@@ -41,6 +42,7 @@ export const CurrencyCode = Schema.String.check(Schema.isPattern(/^[A-Z]{3}$/));
 export const Gift = Schema.Struct({
   id: GiftId,
   personId: PersonId,
+  occasion: Occasion,
   title: Schema.String,
   // The product page it came from, when it came from one.
   url: Schema.NullOr(Schema.String),
@@ -66,13 +68,18 @@ const WebAddress = Schema.Trim.check(Schema.isMaxLength(2000), Schema.isPattern(
  */
 export const AddGift = Schema.Struct({
   personId: PersonId,
+  occasion: Occasion,
   pasted: Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(2000)),
 });
 export type AddGift = typeof AddGift.Type;
 
-/** The fields an edit replaces. `imageSource` fetches a new picture from that address. */
+/**
+ * The fields an edit replaces. `imageSource` fetches a new picture from that address. A new `occasion` moves the
+ * gift to another Christmas or birthday of its person.
+ */
 export const UpdateGift = Schema.Struct({
   personId: Schema.optionalKey(PersonId),
+  occasion: Schema.optionalKey(Occasion),
   title: Schema.optionalKey(Title),
   url: Schema.optionalKey(Schema.NullOr(WebAddress)),
   priceCents: Schema.optionalKey(Schema.NullOr(Cents)),

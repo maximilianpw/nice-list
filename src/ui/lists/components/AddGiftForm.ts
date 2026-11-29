@@ -1,5 +1,6 @@
 import { findWebAddress, Gift } from "#domain/Gift";
 import { ListsTag } from "#domain/Lists";
+import { Occasion } from "#domain/Occasion";
 import { PersonId } from "#domain/Person";
 import * as Command from "@effect/ui/Command";
 import * as Component from "@effect/ui/Component";
@@ -23,16 +24,19 @@ export type AddGiftFormMessage = typeof AddGiftFormMessage.Type;
 
 export const AddGiftFormEvents = UiSchema.TaggedEnum({ Added: { gift: Gift } });
 
-/** Adds what was pasted to a person's list. The Worker reads a linked product page for its title, picture and price. */
+/**
+ * Adds what was pasted to a person's list for an occasion. The Worker reads a linked product page for its title,
+ * picture and price.
+ */
 export class AddPastedGift extends Command.Service<AddPastedGift>()("christmas/AddPastedGift", {
-  args: { personId: PersonId, pasted: Schema.String },
+  args: { personId: PersonId, occasion: Occasion, pasted: Schema.String },
   success: AddGiftFormMessage,
   mode: "queue",
   invalidates: () => [ListsTag],
 }) {
   static readonly layer = this.toLayer(
-    Effect.map(ListsClient, (client) => ({ personId, pasted }) =>
-      client.gifts.add({ payload: { personId, pasted } }).pipe(
+    Effect.map(ListsClient, (client) => ({ personId, occasion, pasted }) =>
+      client.gifts.add({ payload: { personId, occasion, pasted } }).pipe(
         Effect.match({
           onSuccess: (gift) => AddGiftFormMessage.SucceededAddGift({ gift }),
           onFailure: (error) => AddGiftFormMessage.FailedAddGift({ reason: failureText(error) }),
@@ -45,7 +49,8 @@ const maxLength = 2000;
 
 export const AddGiftFormNoDeps = Html.component({
   name: "AddGiftForm",
-  props: Schema.Struct({ personId: PersonId, name: Schema.String }),
+  // `label` names the list, as "Alice's birthday".
+  props: Schema.Struct({ personId: PersonId, occasion: Occasion, label: Schema.String }),
   model: Schema.Struct({ text: Schema.String, error: Schema.NullOr(Schema.String) }),
   message: AddGiftFormMessage,
   events: AddGiftFormEvents,
@@ -54,11 +59,15 @@ export const AddGiftFormNoDeps = Html.component({
   update: {
     UpdatedText: ($, { text }) => $.evolve({ text, error: null }),
     PastedLink: ($, { text }) =>
-      $.evolve({ text: "", error: null }).run(AddPastedGift.make({ personId: $.props.personId, pasted: text.trim().slice(0, maxLength) })),
+      $.evolve({ text: "", error: null }).run(
+        AddPastedGift.make({ personId: $.props.personId, occasion: $.props.occasion, pasted: text.trim().slice(0, maxLength) }),
+      ),
     SubmittedGift: ($) => {
       const pasted = $.model.text.trim();
       if (pasted === "") return $.evolve({ error: "Paste a product link, or describe the gift" });
-      return $.evolve({ text: "", error: null }).run(AddPastedGift.make({ personId: $.props.personId, pasted: pasted.slice(0, maxLength) }));
+      return $.evolve({ text: "", error: null }).run(
+        AddPastedGift.make({ personId: $.props.personId, occasion: $.props.occasion, pasted: pasted.slice(0, maxLength) }),
+      );
     },
     SucceededAddGift: ($, { gift }) => $.emit(AddGiftFormEvents.Added({ gift })),
     FailedAddGift: ($, { reason }) => $.evolve({ error: reason }),
@@ -67,11 +76,11 @@ export const AddGiftFormNoDeps = Html.component({
     const adding = h.isRunning(AddPastedGift);
     const fieldId = `add-gift-${h.props.personId}`;
     return h.form
-      .attr("aria-label", `Add a gift for ${h.props.name}`)
+      .attr("aria-label", `Add a gift for ${h.props.label}`)
       .class("grid gap-2")
       .on("submit", AddGiftFormMessage.SubmittedGift())
       .children(
-        h.label.attr("for", fieldId).class("sr-only").children(`Add a gift for ${h.props.name}`),
+        h.label.attr("for", fieldId).class("sr-only").children(`Add a gift for ${h.props.label}`),
         h.div.class("relative").children(
           h.input
             .attrs({

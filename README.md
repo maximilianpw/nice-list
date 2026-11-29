@@ -5,7 +5,8 @@
 # 🎄 Nice List
 
 **Who gets what, and where every gift is.**<br>
-A private Christmas gift planner for everyone on your nice list, with every gift wrapped until you choose to peek.
+A private gift planner for everyone on your nice list, for Christmas and their birthdays, with every gift wrapped
+until you choose to peek.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png">
@@ -28,6 +29,11 @@ Every gift is somewhere between your browser and the tree. The app tracks where:
 | 🎁 | **Wrapped** | Done. Under the tree |
 
 - **One card per person** shows their gifts and a count like `1 to buy · 1 shipped · 1 to pick up`.
+- **Birthdays too.** Give someone a birthday and they get a list for each one, beside their Christmas list. The
+  overview shows the birthdays of the next 60 days, with a countdown and where their gifts are.
+- **Every year keeps its own lists.** Each Christmas and each birthday is its own list, so last year's stay as they
+  were. Switch years on the overview, or pick an occasion on a person's page. Ideas still to buy from an occasion
+  that's over wait under "Still to buy from earlier" until you move them to an upcoming one.
 - **Filter by status across everyone.** "Ready for pickup" gives you the whole pickup run in one screen.
 - **Paste a link** and the app reads the shop's page for the title, price and picture, and keeps its own copy of the
   picture.
@@ -36,8 +42,8 @@ Every gift is somewhere between your browser and the tree. The app tracks where:
 - **Every gift gets its own wrapping.** The gift's ID seeds the paper: one of nine palettes (holly, pine, midnight,
   kraft, frost…), a pattern (dots, polka, stripes, pinstripes, gingham, diamonds), and a ribbon tied straight,
   off-centre or one way, plain, doubled or satin. The same gift always comes out in the same paper.
-- **Budgets**, if you want them, sit quietly in the corner: `€118 / €120`, red when you've gone over. Every
-  currency is counted on its own.
+- **Budgets**, if you want them, sit quietly in the corner: `€118 / €120`, red when you've gone over. Each person
+  has one for Christmas and one for birthdays, used every year. Every currency is counted on its own.
 - **Light and dark**, following your system setting.
 - **Install it like an app** on your phone or computer. It opens offline with what you last saw, handy at a pickup
   point with no signal.

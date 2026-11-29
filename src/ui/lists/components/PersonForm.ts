@@ -1,4 +1,5 @@
 import { ListsTag } from "#domain/Lists";
+import { birthdayOf, birthdayParts } from "#domain/Occasion";
 import { Person, PersonId, PersonInput } from "#domain/Person";
 import { formatMoney, parsePrice } from "#domain/Summary";
 import * as Command from "@effect/ui/Command";
@@ -11,7 +12,8 @@ import * as Schema from "effect/Schema";
 import { button, errorText, input, label, primaryButton } from "#components/styles";
 import { failureText, ListsClient } from "../services/ListsClient.ts";
 
-const Field = Schema.Literals(["name", "budget", "note"]);
+const Field = Schema.Literals(["name", "birthdayDay", "birthdayMonth", "christmasBudget", "birthdayBudget", "note"]);
+type Field = typeof Field.Type;
 
 export const PersonFormMessage = UiSchema.TaggedEnum({
   UpdatedField: { field: Field, value: Schema.String },
@@ -44,7 +46,11 @@ export class SavePerson extends Command.Service<SavePerson>()("christmas/SavePer
 
 const PersonFormModel = Schema.Struct({
   name: Schema.String,
-  budget: Schema.String,
+  // The select's values: "" for none, or the day or month as a number.
+  birthdayDay: Schema.String,
+  birthdayMonth: Schema.String,
+  christmasBudget: Schema.String,
+  birthdayBudget: Schema.String,
   note: Schema.String,
   // Set once a submission was refused, so the fields show what's wrong only after the user tried.
   submitted: Schema.Boolean,
@@ -52,29 +58,59 @@ const PersonFormModel = Schema.Struct({
 });
 type PersonFormModel = typeof PersonFormModel.Type;
 
-const budgetText = (person: Person | null, currency: string) =>
-  person?.budgetCents == null ? "" : formatMoney(person.budgetCents, currency).replace(/[^\d.,]/g, "");
+const amountText = (cents: number | null, currency: string) => (cents === null ? "" : formatMoney(cents, currency).replace(/[^\d.,]/g, ""));
 
-const blank = (person: Person | null, currency: string): PersonFormModel => ({
-  name: person?.name ?? "",
-  budget: budgetText(person, currency),
-  note: person?.note ?? "",
-  submitted: false,
-  error: null,
-});
+const blank = (person: Person | null, currency: string): PersonFormModel => {
+  const birthday = person?.birthday == null ? null : birthdayParts(person.birthday);
+  return {
+    name: person?.name ?? "",
+    birthdayDay: birthday === null ? "" : String(birthday.day),
+    birthdayMonth: birthday === null ? "" : String(birthday.month),
+    christmasBudget: amountText(person?.christmasBudgetCents ?? null, currency),
+    birthdayBudget: amountText(person?.birthdayBudgetCents ?? null, currency),
+    note: person?.note ?? "",
+    submitted: false,
+    error: null,
+  };
+};
+
+const readAmount = (text: string) => (text.trim() === "" ? { cents: null, valid: true } : { cents: parsePrice(text), valid: parsePrice(text) !== null });
+
+const readBirthday = (model: PersonFormModel) => {
+  if (model.birthdayDay === "" && model.birthdayMonth === "") return { birthday: null, problem: null };
+  if (model.birthdayDay === "" || model.birthdayMonth === "") return { birthday: null, problem: "Pick both the day and the month" };
+  const birthday = birthdayOf(Number(model.birthdayMonth), Number(model.birthdayDay));
+  return { birthday, problem: birthday === null ? "That month doesn't have that day" : null };
+};
 
 /** The form's input, or why it can't be saved yet. */
 const readForm = (model: PersonFormModel) => {
   const name = model.name.trim();
-  const budgetCents = model.budget.trim() === "" ? null : parsePrice(model.budget);
+  const christmasBudget = readAmount(model.christmasBudget);
+  const birthdayBudget = readAmount(model.birthdayBudget);
+  const birthday = readBirthday(model);
+  const amountProblem = "Write the budget as an amount, like 50 or 49.90";
   const problems = {
     name: name === "" ? "Give them a name" : name.length > 80 ? "Keep the name under 80 characters" : null,
-    budget: model.budget.trim() !== "" && budgetCents === null ? "Write the budget as an amount, like 50 or 49.90" : null,
+    birthday: birthday.problem,
+    christmasBudget: christmasBudget.valid ? null : amountProblem,
+    birthdayBudget: birthdayBudget.valid ? null : amountProblem,
     note: model.note.length > 1000 ? "Keep the note under 1000 characters" : null,
   };
-  const valid = problems.name === null && problems.budget === null && problems.note === null;
-  return { problems, input: valid ? { name, budgetCents, note: model.note.trim() } : null };
+  const valid = Object.values(problems).every((problem) => problem === null);
+  const input: PersonInput | null = valid
+    ? {
+      name,
+      birthday: birthday.birthday,
+      christmasBudgetCents: christmasBudget.cents,
+      birthdayBudgetCents: birthdayBudget.cents,
+      note: model.note.trim(),
+    }
+    : null;
+  return { problems, input };
 };
+
+const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 export const PersonFormNoDeps = Html.component({
   name: "PersonForm",
@@ -101,19 +137,19 @@ export const PersonFormNoDeps = Html.component({
   view: (h, model) => {
     const saving = h.isRunning(SavePerson);
     const { problems } = readForm(model);
-    const shown = (field: keyof typeof problems) => (model.submitted ? problems[field] : null);
+    const shown = (problem: keyof typeof problems) => (model.submitted ? problems[problem] : null);
     const editing = h.props.person !== null;
     const id = (field: string) => `${h.props.person?.id ?? "new"}-${field}`;
-    const field = (name: "name" | "budget" | "note", text: string, attributes: Readonly<Record<string, string>>) =>
-      h.div.class("grid gap-1.5").children(
+    const update = (field: Field) => ({ value }: { readonly value: string }) => PersonFormMessage.UpdatedField({ field, value });
+    const problemText = (problem: keyof typeof problems) => shown(problem) !== null && h.p.class(errorText).children(shown(problem));
+    const field = (name: "name" | "christmasBudget" | "birthdayBudget", text: string, attributes: Readonly<Record<string, string>>) =>
+      h.div.class("grid content-start gap-1.5").children(
         h.label.attr("for", id(name)).class(label).children(text),
-        name === "note"
-          ? h.textarea.attr("rows", "2").attrs({ id: id(name), name, ...attributes }).class(input).value(model[name]).disabled(saving)
-            .on("input", ({ value }) => PersonFormMessage.UpdatedField({ field: name, value }))
-          : h.input.attrs({ id: id(name), name, "aria-invalid": shown(name) === null ? "false" : "true", ...attributes }).class(input)
-            .value(model[name]).disabled(saving).on("input", ({ value }) => PersonFormMessage.UpdatedField({ field: name, value })),
-        shown(name) !== null && h.p.class(errorText).children(shown(name)),
+        h.input.attrs({ id: id(name), name, "aria-invalid": shown(name) === null ? "false" : "true", ...attributes }).class(input)
+          .value(model[name]).disabled(saving).on("input", update(name)),
+        problemText(name),
       );
+    const invalidBirthday = shown("birthday") === null ? "false" : "true";
 
     return h.form
       .attr("aria-label", editing ? "Edit person" : "Add a person")
@@ -121,11 +157,37 @@ export const PersonFormNoDeps = Html.component({
       .class("grid gap-4")
       .on("submit", PersonFormMessage.SubmittedPerson())
       .children(
-        h.div.class("grid gap-4 sm:grid-cols-[1fr_11rem]").children(
+        h.div.class("grid gap-4 sm:grid-cols-[1fr_15rem]").children(
           field("name", "Name", { autocomplete: "off", placeholder: "Who's it for?", maxlength: "80" }),
-          field("budget", "Budget", { inputmode: "decimal", placeholder: `Optional, in ${h.props.currency}` }),
+          h.fieldset.class("grid content-start gap-1.5").children(
+            h.legend.class(`${label} mb-1.5`).children("Birthday"),
+            h.div.class("grid grid-cols-[5rem_1fr] gap-2").children(
+              h.select.attrs({ id: id("birthdayDay"), "aria-label": "Day", "aria-invalid": invalidBirthday }).class(input)
+                .value(model.birthdayDay).disabled(saving).on("change", update("birthdayDay"))
+                .children(
+                  h.option.attr("value", "").children("Day"),
+                  ...Array.from({ length: 31 }, (_, index) => h.option.attr("value", String(index + 1)).children(String(index + 1))),
+                ),
+              h.select.attrs({ id: id("birthdayMonth"), "aria-label": "Month", "aria-invalid": invalidBirthday }).class(input)
+                .value(model.birthdayMonth).disabled(saving).on("change", update("birthdayMonth"))
+                .children(
+                  h.option.attr("value", "").children("Month"),
+                  ...months.map((month, index) => h.option.attr("value", String(index + 1)).children(month)),
+                ),
+            ),
+            problemText("birthday"),
+          ),
         ),
-        field("note", "Notes", { placeholder: "Sizes, favourite colours, what they already have" }),
+        h.div.class("grid gap-4 sm:grid-cols-2").children(
+          field("christmasBudget", "Christmas budget", { inputmode: "decimal", placeholder: `Optional, in ${h.props.currency}` }),
+          field("birthdayBudget", "Birthday budget", { inputmode: "decimal", placeholder: `Optional, in ${h.props.currency}` }),
+        ),
+        h.div.class("grid gap-1.5").children(
+          h.label.attr("for", id("note")).class(label).children("Notes"),
+          h.textarea.attr("rows", "2").attrs({ id: id("note"), name: "note", placeholder: "Sizes, favourite colours, what they already have" })
+            .class(input).value(model.note).disabled(saving).on("input", update("note")),
+          problemText("note"),
+        ),
         model.error !== null && h.p.attr("role", "alert").class(errorText).children(model.error),
         h.div.class("flex gap-2").children(
           h.button.attr("type", "submit").class(primaryButton).disabled(saving).children(

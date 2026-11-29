@@ -3,7 +3,10 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 export const people = sqliteTable("people", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
-  budgetCents: integer("budget_cents"),
+  // "MM-DD"
+  birthday: text("birthday"),
+  christmasBudgetCents: integer("christmas_budget_cents"),
+  birthdayBudgetCents: integer("birthday_budget_cents"),
   note: text("note").notNull().default(""),
   createdAt: integer("created_at").notNull(),
 });
@@ -11,6 +14,9 @@ export const people = sqliteTable("people", {
 export const gifts = sqliteTable("gifts", {
   id: text("id").primaryKey(),
   personId: text("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+  // A Christmas, or the birthday of the gift's person, in `occasion_year`.
+  occasionKind: text("occasion_kind", { enum: ["christmas", "birthday"] }).notNull(),
+  occasionYear: integer("occasion_year").notNull(),
   title: text("title").notNull(),
   url: text("url"),
   siteName: text("site_name"),

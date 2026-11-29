@@ -1,5 +1,6 @@
 import { Gift, GiftId, giftStatuses, giftStatusLabel, GiftStatus, UpdateGift } from "#domain/Gift";
 import { ListsTag } from "#domain/Lists";
+import { Occasion, OccasionFromKey, occasionLabel } from "#domain/Occasion";
 import { formatMoney, parsePrice } from "#domain/Summary";
 import * as Command from "@effect/ui/Command";
 import * as Component from "@effect/ui/Component";
@@ -7,6 +8,7 @@ import * as Html from "@effect/ui/html/Html";
 import * as UiSchema from "@effect/ui/UiSchema";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { Dialog, Menu } from "@effect/ui-kit";
 import { button, dangerButton, dialogBackdrop, dialogPopup, dialogViewport, display, errorText, input, label, menuItem, menuPopup, muted, primaryButton, statusTone } from "#components/styles";
@@ -126,9 +128,14 @@ const readDraft = (draft: Draft): { readonly changes: UpdateGift } | { readonly 
 
 const isStatus = (value: string): value is GiftStatus => (giftStatuses as ReadonlyArray<string>).includes(value);
 
+const moveValue = (occasion: Occasion) => `move:${Schema.encodeSync(OccasionFromKey)(occasion)}`;
+const movedTo = (value: string): Occasion | null =>
+  value.startsWith("move:") ? Schema.decodeUnknownOption(OccasionFromKey)(value.slice("move:".length)).pipe(Option.getOrNull) : null;
+
 // What the "⋯" menu offers, in the order it draws them: the statuses, then the gift's own actions.
-const menuItems = (gift: Gift) => [
+const menuItems = (gift: Gift, moves: ReadonlyArray<Occasion>) => [
   ...giftStatuses.map((status) => ({ value: status, label: giftStatusLabel[status] })),
+  ...moves.map((occasion) => ({ value: moveValue(occasion), label: `Move to ${occasionLabel(occasion)}` })),
   { value: "edit", label: "Edit" },
   ...(gift.url === null ? [] : [{ value: "refresh", label: "Refresh from the shop" }]),
   { value: "remove", label: "Remove" },
@@ -144,7 +151,8 @@ const ignoresMenu = { Highlighted: () => undefined, RequestedQuery: () => undefi
  */
 export const GiftTileNoDeps = Html.component({
   name: "GiftTile",
-  props: Schema.Struct({ gift: Gift, revealAll: Schema.Boolean }),
+  // `moves` are the person's other occasions the gift can be moved to.
+  props: Schema.Struct({ gift: Gift, revealAll: Schema.Boolean, moves: Schema.Array(Occasion) }),
   model: GiftTileModel,
   message: GiftTileMessage,
   // An open menu or dialog doesn't survive Back or a reload.
@@ -160,6 +168,8 @@ export const GiftTileNoDeps = Html.component({
       if (isStatus(value)) {
         return value === gift.status ? $.model : $.evolve({ error: null }).run(ChangeGift.make({ giftId: gift.id, changes: { status: value } }));
       }
+      const occasion = movedTo(value);
+      if (occasion !== null) return $.evolve({ error: null }).run(ChangeGift.make({ giftId: gift.id, changes: { occasion } }));
       if (value === "edit") return $.evolve({ dialog: { _tag: "Editing", draft: draftOf(gift) }, error: null });
       if (value === "refresh") return $.evolve({ error: null }).run(RefreshGift.make({ giftId: gift.id }));
       if (value === "remove") return $.evolve({ dialog: { _tag: "ConfirmingRemove" }, error: null });
@@ -185,7 +195,7 @@ export const GiftTileNoDeps = Html.component({
     const busy = h.isRunning(ChangeGift) || h.isRunning(RefreshGift) || h.isRunning(RemoveGift);
     const hidden = revealAll === model.flipped;
     const fieldId = (field: DraftField) => `${gift.id}-${field}`;
-    const items = menuItems(gift);
+    const items = menuItems(gift, h.props.moves);
 
     const secret = hidden ? { "data-hidden": "" } : {};
     const wrapping = giftWrapping(gift.id);

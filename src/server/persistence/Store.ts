@@ -1,4 +1,5 @@
 import { GiftId, type Gift, type GiftStatus } from "#domain/Gift";
+import { Birthday, type Occasion } from "#domain/Occasion";
 import { PersonId, type Person } from "#domain/Person";
 import { StorageUnavailable } from "#domain/Storage";
 import { asc, eq } from "drizzle-orm";
@@ -16,6 +17,7 @@ export interface StoredGift extends Omit<Gift, "imageUrl"> {
 
 export interface GiftChanges {
   readonly personId?: PersonId;
+  readonly occasion?: Occasion;
   readonly title?: string;
   readonly url?: string | null;
   readonly siteName?: string | null;
@@ -50,7 +52,9 @@ export class Store extends Context.Service<Store, {
 const toPerson = (row: PersonRow): Person => ({
   id: PersonId.make(row.id),
   name: row.name,
-  budgetCents: row.budgetCents,
+  birthday: row.birthday === null ? null : Birthday.make(row.birthday),
+  christmasBudgetCents: row.christmasBudgetCents,
+  birthdayBudgetCents: row.birthdayBudgetCents,
   note: row.note,
   createdAt: row.createdAt,
 });
@@ -58,6 +62,7 @@ const toPerson = (row: PersonRow): Person => ({
 const toGift = (row: GiftRow): StoredGift => ({
   id: GiftId.make(row.id),
   personId: PersonId.make(row.personId),
+  occasion: { kind: row.occasionKind, year: row.occasionYear },
   title: row.title,
   url: row.url,
   siteName: row.siteName,
@@ -68,6 +73,13 @@ const toGift = (row: GiftRow): StoredGift => ({
   notes: row.notes,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
+});
+
+const giftRow = ({ occasion, ...gift }: StoredGift): GiftRow => ({ ...gift, occasionKind: occasion.kind, occasionYear: occasion.year });
+
+const giftColumns = ({ occasion, ...changes }: GiftChanges): Partial<GiftRow> => ({
+  ...changes,
+  ...(occasion === undefined ? {} : { occasionKind: occasion.kind, occasionYear: occasion.year }),
 });
 
 const makeD1Store = (database: Effect.Effect<D1Database>): Store["Service"] => {
@@ -91,7 +103,16 @@ const makeD1Store = (database: Effect.Effect<D1Database>): Store["Service"] => {
     insertPerson: (person) => query("insertPerson", (db) => db.insert(people).values(person).run()).pipe(Effect.asVoid),
     updatePerson: (person) =>
       query("updatePerson", (db) =>
-        db.update(people).set({ name: person.name, budgetCents: person.budgetCents, note: person.note }).where(eq(people.id, person.id)).run()).pipe(
+        db.update(people)
+          .set({
+            name: person.name,
+            birthday: person.birthday,
+            christmasBudgetCents: person.christmasBudgetCents,
+            birthdayBudgetCents: person.birthdayBudgetCents,
+            note: person.note,
+          })
+          .where(eq(people.id, person.id))
+          .run()).pipe(
         Effect.asVoid,
       ),
     deletePerson: (id) =>
@@ -108,9 +129,9 @@ const makeD1Store = (database: Effect.Effect<D1Database>): Store["Service"] => {
       query("getGift", (db) => db.select().from(gifts).where(eq(gifts.id, id)).get()).pipe(
         Effect.map((row) => Option.map(Option.fromNullishOr(row), toGift)),
       ),
-    insertGift: (gift) => query("insertGift", (db) => db.insert(gifts).values(gift).run()).pipe(Effect.asVoid),
+    insertGift: (gift) => query("insertGift", (db) => db.insert(gifts).values(giftRow(gift)).run()).pipe(Effect.asVoid),
     updateGift: (id, changes, now) =>
-      query("updateGift", (db) => db.update(gifts).set({ ...changes, updatedAt: now }).where(eq(gifts.id, id)).run()).pipe(Effect.asVoid),
+      query("updateGift", (db) => db.update(gifts).set({ ...giftColumns(changes), updatedAt: now }).where(eq(gifts.id, id)).run()).pipe(Effect.asVoid),
     deleteGift: (id) => query("deleteGift", (db) => db.delete(gifts).where(eq(gifts.id, id)).run()).pipe(Effect.asVoid),
   });
 };

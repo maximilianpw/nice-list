@@ -1,5 +1,6 @@
 import { giftStatuses, giftStatusPhrase, isBought, type Gift, type GiftStatus } from "./Gift.ts";
-import type { Person, PersonId } from "./Person.ts";
+import { isPast, sameOccasion, type Birthday, type Occasion } from "./Occasion.ts";
+import type { PersonId } from "./Person.ts";
 
 /** Money per currency, as gifts from different shops can be priced in different ones. */
 export type Totals = ReadonlyMap<string, number>;
@@ -34,23 +35,21 @@ export const tally = (gifts: ReadonlyArray<Gift>): Tally => {
 export const giftsFor = (gifts: ReadonlyArray<Gift>, personId: PersonId): ReadonlyArray<Gift> =>
   gifts.filter((gift) => gift.personId === personId);
 
-/** How a person's listed gifts compare with their budget, in the budget's currency only. */
-export const budgetUse = (person: Person, planned: Totals, currency: string) => {
-  if (person.budgetCents === null) return null;
+export const giftsForOccasion = (gifts: ReadonlyArray<Gift>, occasion: Occasion): ReadonlyArray<Gift> =>
+  gifts.filter((gift) => sameOccasion(gift.occasion, occasion));
+
+/**
+ * One person's gifts still to buy for an occasion that's over. They wait to be moved to an upcoming one, so an
+ * idea isn't lost with the day it was meant for.
+ */
+export const leftovers = (gifts: ReadonlyArray<Gift>, birthday: Birthday | null, now: number): ReadonlyArray<Gift> =>
+  gifts.filter((gift) => gift.status === "to-buy" && isPast(gift.occasion, birthday, now));
+
+/** How listed gifts compare with a budget, in the budget's currency only. */
+export const budgetUse = (budgetCents: number | null, planned: Totals, currency: string) => {
+  if (budgetCents === null) return null;
   const used = planned.get(currency) ?? 0;
-  return { budget: person.budgetCents, used, over: used > person.budgetCents, ratio: person.budgetCents === 0 ? 1 : used / person.budgetCents };
-};
-
-const DAY = 24 * 60 * 60 * 1000;
-
-/** Whole days from `now` until the next 25 December, in UTC. Christmas Day itself is 0. */
-export const daysUntilChristmas = (now: number): number => {
-  const today = new Date(now);
-  const year = today.getUTCFullYear();
-  const start = Date.UTC(year, today.getUTCMonth(), today.getUTCDate());
-  const thisYear = Date.UTC(year, 11, 25);
-  const next = start > thisYear ? Date.UTC(year + 1, 11, 25) : thisYear;
-  return Math.round((next - start) / DAY);
+  return { budget: budgetCents, used, over: used > budgetCents, ratio: budgetCents === 0 ? 1 : used / budgetCents };
 };
 
 /** `cents` in `currency`, such as "€24.99". */

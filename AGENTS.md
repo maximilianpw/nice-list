@@ -56,6 +56,9 @@ Import domain, queries and shared components through `#domain/*`, `#queries/*` a
 - Runtime code takes single bindings as `Effect`s (`Effect<D1Database>`, `Effect<R2Bucket>`), never the whole
   Worker env. Only `src/worker.ts` reads the env.
 - Money is integer cents with an ISO 4217 currency on each gift. Totals are per currency and never converted.
+- Every gift is for an `Occasion`: `{ kind: "christmas" | "birthday", year }` in `src/domain/Occasion.ts`. A birthday
+  is always the birthday of the gift's own person, so there's no occasions table. Dates are counted in UTC, so the
+  server render and hydration agree. Budgets are per person and per kind, not per year.
 
 **Effect UI**
 - Schemas are named `<Component>Props`, `Model`, `Message`, `Events`. Messages say what happened (`ClickedPicture`,

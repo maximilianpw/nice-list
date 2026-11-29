@@ -1,5 +1,5 @@
 import { findWebAddress } from "#domain/Gift";
-import { daysUntilChristmas, formatMoney, moneyLine, parsePrice, statusLine, tally } from "#domain/Summary";
+import { formatMoney, leftovers, moneyLine, parsePrice, statusLine, tally } from "#domain/Summary";
 import { describe, expect, it } from "vitest";
 
 describe("parsePrice", () => {
@@ -22,15 +22,10 @@ describe("findWebAddress", () => {
   it("finds nothing in a plain description", () => expect(findWebAddress("A warm scarf, blue")).toBeNull());
 });
 
-describe("daysUntilChristmas", () => {
-  it("counts to this year's Christmas", () => expect(daysUntilChristmas(Date.UTC(2026, 10, 28, 18))).toBe(27));
-  it("is 0 on Christmas Day", () => expect(daysUntilChristmas(Date.UTC(2026, 11, 25, 23))).toBe(0));
-  it("counts to next year's after Christmas", () => expect(daysUntilChristmas(Date.UTC(2026, 11, 26))).toBe(364));
-});
 
 describe("tally", () => {
   it("totals planned and spent money per currency", () => {
-    const gift = { personId: "p", title: "", url: null, siteName: null, imageUrl: null, notes: "", createdAt: 0, updatedAt: 0 } as const;
+    const gift = { personId: "p", occasion: { kind: "christmas", year: 2026 }, title: "", url: null, siteName: null, imageUrl: null, notes: "", createdAt: 0, updatedAt: 0 } as const;
     const result = tally([
       { ...gift, id: "a", priceCents: 1000, currency: "EUR", status: "to-buy" },
       { ...gift, id: "b", priceCents: 2000, currency: "EUR", status: "wrapped" },
@@ -44,7 +39,7 @@ describe("tally", () => {
 });
 
 describe("money in words", () => {
-  const gift = { personId: "p", title: "", url: null, siteName: null, imageUrl: null, notes: "", createdAt: 0, updatedAt: 0 } as const;
+  const gift = { personId: "p", occasion: { kind: "christmas", year: 2026 }, title: "", url: null, siteName: null, imageUrl: null, notes: "", createdAt: 0, updatedAt: 0 } as const;
   const summary = tally([
     { ...gift, id: "a", priceCents: 6499, currency: "EUR", status: "wrapped" },
     { ...gift, id: "b", priceCents: 3500, currency: "EUR", status: "to-buy" },
@@ -61,7 +56,7 @@ describe("money in words", () => {
 
 describe("statusLine", () => {
   it("counts the statuses in order and skips the empty ones", () => {
-    const gift = { personId: "p", title: "", url: null, siteName: null, imageUrl: null, notes: "", priceCents: null, currency: "EUR", createdAt: 0, updatedAt: 0 } as const;
+    const gift = { personId: "p", occasion: { kind: "christmas", year: 2026 }, title: "", url: null, siteName: null, imageUrl: null, notes: "", priceCents: null, currency: "EUR", createdAt: 0, updatedAt: 0 } as const;
     const gifts = [
       { ...gift, id: "a", status: "pickup" },
       { ...gift, id: "b", status: "to-buy" },
@@ -70,5 +65,19 @@ describe("statusLine", () => {
     ] as never;
     expect(statusLine(gifts)).toBe("2 to buy · 1 shipped · 1 to pick up");
     expect(statusLine([])).toBe("");
+  });
+});
+
+describe("leftovers", () => {
+  const gift = { personId: "p", title: "", url: null, siteName: null, imageUrl: null, notes: "", priceCents: null, currency: "EUR", createdAt: 0, updatedAt: 0 } as const;
+  it("keeps the gifts still to buy for an occasion that's over", () => {
+    const gifts = [
+      { ...gift, id: "old idea", occasion: { kind: "christmas", year: 2025 }, status: "to-buy" },
+      { ...gift, id: "old wrapped", occasion: { kind: "christmas", year: 2025 }, status: "wrapped" },
+      { ...gift, id: "this year", occasion: { kind: "christmas", year: 2026 }, status: "to-buy" },
+      { ...gift, id: "last birthday", occasion: { kind: "birthday", year: 2026 }, status: "to-buy" },
+    ] as never;
+    const now = Date.UTC(2026, 10, 29);
+    expect(leftovers(gifts, "03-14" as never, now).map(({ id }) => id)).toEqual(["old idea", "last birthday"]);
   });
 });

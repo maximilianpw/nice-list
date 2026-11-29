@@ -115,7 +115,7 @@ const makeLists = (currency: string) =>
 
     const listGifts = store.listGifts.pipe(Effect.map((gifts) => gifts.map(toGift)), Effect.withSpan("Lists.listGifts"));
 
-    const addGift = Effect.fn("Lists.addGift")(function* ({ personId, pasted }: AddGift) {
+    const addGift = Effect.fn("Lists.addGift")(function* ({ personId, occasion, pasted }: AddGift) {
       yield* existingPerson(personId);
       const address = findWebAddress(pasted);
       // Share sheets put the product's name beside its link; without a link, the text is the gift.
@@ -126,6 +126,7 @@ const makeLists = (currency: string) =>
       const gift: StoredGift = {
         id: GiftId.make(yield* newId),
         personId,
+        occasion,
         title: (found?.title ?? (described || null) ?? siteOf(address ?? "") ?? pasted).slice(0, 300),
         url: address,
         siteName: found?.siteName ?? (address === null ? null : siteOf(address)),
