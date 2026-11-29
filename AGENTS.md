@@ -17,7 +17,8 @@ Cloudflare Access. See `README.md` for what it does and how to run it.
   that run. `alchemy dev --stage local` is credential-free and fine.
 - Never read or commit `.env`. Live runs are pinned to the account in `DEPLOY_ACCOUNT_ID` (set in
   `.env`); don't widen the guard in `infra/christmas-infrastructure-guard.ts`. The repo is public: no account IDs,
-  emails, hostnames or real gift data in code, docs, tests or screenshots.
+  emails or real gift data in code, docs, tests or screenshots. Production's own hostname
+  (`CHRISTMAS_PRODUCTION_HOSTNAME`) is the one exception.
 - Anything the link preview fetches is untrusted. Keep `fetchableAddress` (no private hosts, IP literals or
   non-default ports), the size and time limits, the picture type allowlist, and the sandbox CSP on `/images/`.
 

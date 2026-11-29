@@ -21,7 +21,7 @@ const NoShops = Layer.succeed(LinkPreview, LinkPreview.of({
 }));
 
 const Tools = NiceListMcpToolsNoDeps.pipe(
-  Layer.provide(Lists.layerNoDeps({ currency: "EUR" })),
+  Layer.provide(Lists.layerNoDeps),
   Layer.provide(Layer.mergeAll(Store.layerMemory, ImageStore.layerMemory, NoShops)),
 );
 

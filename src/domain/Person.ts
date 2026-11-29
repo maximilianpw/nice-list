@@ -4,7 +4,10 @@ import { Birthday, type OccasionKind } from "./Occasion.ts";
 export const PersonId = Schema.String.pipe(Schema.brand("PersonId"));
 export type PersonId = typeof PersonId.Type;
 
-/** Minor units (cents) of the app's currency. */
+/** The currency of budgets and of gifts without a price of their own, as ISO 4217. */
+export const APP_CURRENCY = "EUR";
+
+/** Minor units (cents) of a currency. */
 export const Cents = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 export type Cents = typeof Cents.Type;
 

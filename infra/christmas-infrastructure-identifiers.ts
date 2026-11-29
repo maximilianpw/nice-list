@@ -9,6 +9,9 @@ export const DEPLOY_ACCOUNT_ID_VARIABLE = "DEPLOY_ACCOUNT_ID";
 /** The one stage that owns production data and keeps fixed physical names. */
 export const CHRISTMAS_PRODUCTION_STAGE = "production";
 
+/** Where production is served. The zone is in the deploy account. */
+export const CHRISTMAS_PRODUCTION_HOSTNAME = "gifts.maximilian.pw";
+
 /** Logical ID of the stage's D1 database: people and gifts. */
 export const CHRISTMAS_DATABASE_LOGICAL_ID = "ChristmasDatabase";
 

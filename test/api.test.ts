@@ -24,7 +24,7 @@ const Shops = Layer.succeed(LinkPreview, LinkPreview.of({
 }));
 
 const Handlers = ListsApiHandlersNoDeps.pipe(
-  Layer.provide(Lists.layerNoDeps({ currency: "EUR" })),
+  Layer.provide(Lists.layerNoDeps),
   Layer.provideMerge(Layer.mergeAll(Store.layerMemory, ImageStore.layerMemory, Shops)),
 );
 

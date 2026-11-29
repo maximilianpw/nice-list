@@ -8,6 +8,7 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import {
+  CHRISTMAS_PRODUCTION_HOSTNAME,
   CHRISTMAS_PRODUCTION_STAGE,
   CHRISTMAS_WORKER_COMPATIBILITY_DATE,
   CHRISTMAS_WORKER_COMPATIBILITY_FLAGS,
@@ -48,17 +49,15 @@ export default ChristmasWorker.make(
     const assets = yield* ChristmasAssets;
     // Live stages name their owners; `alchemy dev` signs everyone in as the local owner.
     const owners = production ? yield* Config.String("OWNER_EMAILS") : LOCAL_OWNER;
-    const hostname = production ? yield* Config.String("APP_HOSTNAME").pipe(Config.withDefault("")) : "";
-    const currency = yield* Config.String("CURRENCY").pipe(Config.withDefault("EUR"));
     return {
       main: import.meta.url,
       build: effectUiBuild,
-      // Without a hostname the app lives on workers.dev, which Access protects the same way.
-      ...(hostname === "" ? { workersDev: true } : { workersDev: false, domain: hostname }),
+      // Previews live on workers.dev, which Access protects the same way.
+      ...(production ? { workersDev: false, domain: CHRISTMAS_PRODUCTION_HOSTNAME } : { workersDev: true }),
       // Alchemy reads the application only on live stages; `dev.access` below stands in for it locally.
       access: ChristmasAccess([...emailList(owners)]),
       dev: { port: 1340, access: { aud: "christmas-dev", identity: { email: LOCAL_OWNER } } },
-      env: { ASSETS: assets, OWNER_EMAILS: owners, CURRENCY: currency },
+      env: { ASSETS: assets, OWNER_EMAILS: owners },
       compatibility: { date: CHRISTMAS_WORKER_COMPATIBILITY_DATE, flags: CHRISTMAS_WORKER_COMPATIBILITY_FLAGS },
       observability: { enabled: true, logs: { enabled: true, invocationLogs: true, persist: false } },
     };
@@ -78,9 +77,7 @@ export default ChristmasWorker.make(
     const storage = Layer.mergeAll(Store.layerD1(binding<D1Database>(databaseResource.LogicalId)), pictures);
     const api = yield* HttpRouter.toHttpEffect(
       Layer.mergeAll(ListsApiNoDeps, NiceListMcpNoDeps).pipe(
-        Layer.provide(
-          Layer.unwrap(Effect.map(binding<string>("CURRENCY"), (currency) => Lists.layerNoDeps({ currency: currency ?? "EUR" }))),
-        ),
+        Layer.provide(Lists.layerNoDeps),
         Layer.provide([storage, LinkPreview.layer.pipe(Layer.provide(FetchHttpClient.layer))]),
         Layer.provide(HttpServer.layerServices),
       ),

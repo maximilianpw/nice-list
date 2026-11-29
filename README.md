@@ -102,10 +102,11 @@ cp .env.example .env
 |---|---|---|
 | `DEPLOY_ACCOUNT_ID` | yes | Your account ID (dashboard → *Account home* → ⋯ next to the account → *Copy account ID*). Deploys refuse any other account, so a login that also reaches a work account can't deploy there by mistake. |
 | `OWNER_EMAILS` | yes | Comma-separated emails allowed in, e.g. `you@example.com,partner@example.com`. Access checks them at the edge, and the Worker checks them again. |
-| `APP_HOSTNAME` | no | A custom domain on a zone in the same account, e.g. `gifts.example.com`. Leave it out to use the `workers.dev` address. |
-| `CURRENCY` | no | ISO 4217 code for budgets and gifts without a price. Defaults to `EUR`. |
 
 `.env` is git-ignored. Keep it that way.
+
+Production is served at `CHRISTMAS_PRODUCTION_HOSTNAME` in `infra/christmas-infrastructure-identifiers.ts`, and
+budgets are in euros (`APP_CURRENCY` in `src/domain/Person.ts`). Change those to host your own.
 
 ### 3. Log in and deploy
 
